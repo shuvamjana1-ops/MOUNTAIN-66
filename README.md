@@ -29,9 +29,10 @@ MOUNTAIN 66 turns habit improvement into a persistent, visual 66-unit 3D mountai
 ## Cloudflare Pages Deployment Guide
 
 ### 1. Build Settings (Cloudflare Pages Dashboard)
-- **Framework preset**: `Vite` (or `None`)
-- **Build command**: `npm run build`
+- **Framework preset**: `React (Vite)`
+- **Build command**: `bun run build` (the repository uses `bun.lock`)
 - **Build output directory**: `dist`
+- **Node version**: `24.12.0` (set `NODE_VERSION` in Pages build variables)
 - **Compatibility flags**: `nodejs_compat` (configured in `wrangler.toml`, compatibility date `2025-02-01` or later)
 - **Pages Functions directory**: `functions/` (automatically detected by Cloudflare Pages; `/public/_routes.json` routes `/api/*` to `functions/api/[[route]].ts`)
 
@@ -57,7 +58,7 @@ Configure the following in **Cloudflare Dashboard → Workers & Pages → mounta
 | `HYPERDRIVE` | Hyperdrive Binding | Pooled, low-latency PostgreSQL connection binding (`env.HYPERDRIVE.connectionString`). |
 | `FIREBASE_PROJECT_ID` | Environment Variable | Firebase project ID verified against ID token `aud` and `iss` claims (e.g., `peerless-dispatcher-tpd8p`). |
 | `DEMO_SESSION_SECRET` | Encrypted Secret | High-entropy random secret (32+ characters) used to HMAC-sign Demo Sandbox tokens. |
-| `VITE_FIREBASE_API_KEY` | Build/Env Variable | Public Firebase Web SDK API key (required at Vite build time if `firebase-applet-config.json` is excluded in CI). |
+| `VITE_FIREBASE_API_KEY` | Build/Env Variable | Public Firebase Web SDK API key, embedded in the frontend build. |
 | `VITE_FIREBASE_AUTH_DOMAIN` | Build/Env Variable | Firebase Auth domain (`<project-id>.firebaseapp.com`). |
 | `VITE_FIREBASE_PROJECT_ID` | Build/Env Variable | Firebase project ID for client initialization. |
 | `VITE_FIREBASE_APP_ID` | Build/Env Variable | Firebase Web App ID. |
