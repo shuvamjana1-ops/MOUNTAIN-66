@@ -1,0 +1,34 @@
+name = "mountain-66"
+compatibility_date = "2025-02-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+# =============================================================================
+# CLOUDFLARE PAGES + PAGES FUNCTIONS (`functions/api/[[route]].ts`)
+# Build command: npm run build
+# Build output directory: dist
+# =============================================================================
+
+[vars]
+FIREBASE_PROJECT_ID = "peerless-dispatcher-tpd8p"
+
+# =============================================================================
+# CLOUDFLARE HYPERDRIVE POSTGRESQL BINDING (Recommended for Production)
+# 1. Create a Hyperdrive configuration pointing to your PostgreSQL instance:
+#    npx wrangler hyperdrive create mountain-66-db --connection-string="postgres://USER:PASSWORD@HOST:5432/postgres"
+# 2. Uncomment the [[hyperdrive]] block below and paste your Hyperdrive ID:
+# =============================================================================
+# [[hyperdrive]]
+# binding = "HYPERDRIVE"
+# id = "<YOUR_CLOUDFLARE_HYPERDRIVE_ID>"
+
+# =============================================================================
+# REQUIRED CLOUDFLARE SECRETS (Configure via Wrangler CLI or Cloudflare Dashboard)
+#   npx wrangler pages secret put DEMO_SESSION_SECRET --project-name mountain-66
+# If not using Hyperdrive, you may alternatively set direct TCP PostgreSQL secrets:
+#   npx wrangler pages secret put SQL_HOST --project-name mountain-66
+#   npx wrangler pages secret put SQL_PORT --project-name mountain-66
+#   npx wrangler pages secret put SQL_DB_NAME --project-name mountain-66
+#   npx wrangler pages secret put SQL_USER --project-name mountain-66
+#   npx wrangler pages secret put SQL_PASSWORD --project-name mountain-66
+# =============================================================================

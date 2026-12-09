@@ -1,6 +1,6 @@
-import crypto from 'node:crypto';
 import { and, asc, desc, eq } from 'drizzle-orm';
-import { db } from '../db/index.ts';
+import { db as defaultDb } from '../db/index.ts';
+import type { MountainDatabase } from '../db/cloudflare-db.ts';
 import {
   achievements,
   challenges,
@@ -98,14 +98,17 @@ function mapCheckinRow(row: typeof dailyCheckins.$inferSelect): DailyCheckinReco
 /**
  * Safely registers or fetches the user profile using Drizzle upsert.
  */
-export async function ensureUserProfile(params: {
-  uid: string;
-  email: string;
-  displayName: string;
-  isDemo?: boolean;
-}): Promise<UserProfile> {
+export async function ensureUserProfile(
+  params: {
+    uid: string;
+    email: string;
+    displayName: string;
+    isDemo?: boolean;
+  },
+  dbClient: MountainDatabase = defaultDb,
+): Promise<UserProfile> {
   try {
-    const existing = await db
+    const existing = await dbClient
       .select()
       .from(profiles)
       .where(eq(profiles.id, params.uid));
@@ -123,7 +126,7 @@ export async function ensureUserProfile(params: {
       };
     }
 
-    const inserted = await db
+    const inserted = await dbClient
       .insert(profiles)
       .values({
         id: params.uid,
@@ -167,9 +170,10 @@ export async function updateUserProfile(
   uid: string,
   input: UpdateProfileInput,
   isDemo = false,
+  dbClient: MountainDatabase = defaultDb,
 ): Promise<UserProfile> {
   try {
-    const updated = await db
+    const updated = await dbClient
       .update(profiles)
       .set({
         displayName: input.displayName,
@@ -210,9 +214,12 @@ export async function updateUserProfile(
 /**
  * Deletes all user-owned data (cascades from profiles).
  */
-export async function deleteUserAccountData(uid: string): Promise<void> {
+export async function deleteUserAccountData(
+  uid: string,
+  dbClient: MountainDatabase = defaultDb,
+): Promise<void> {
   try {
-    await db.delete(profiles).where(eq(profiles.id, uid));
+    await dbClient.delete(profiles).where(eq(profiles.id, uid));
   } catch (error) {
     console.error('Database query failed in deleteUserAccountData:', error);
     throw new DomainOperationError(
@@ -227,9 +234,12 @@ export async function deleteUserAccountData(uid: string): Promise<void> {
 /**
  * Lists all challenges belonging to the authenticated user (enforcing ownership).
  */
-export async function listUserChallenges(uid: string): Promise<ChallengeRecord[]> {
+export async function listUserChallenges(
+  uid: string,
+  dbClient: MountainDatabase = defaultDb,
+): Promise<ChallengeRecord[]> {
   try {
-    const rows = await db
+    const rows = await dbClient
       .select({
         challenge: challenges,
         habit: habits,
@@ -259,11 +269,12 @@ export async function listUserChallenges(uid: string): Promise<ChallengeRecord[]
 export async function createChallengeForUser(
   uid: string,
   input: CreateChallengeInput,
+  dbClient: MountainDatabase = defaultDb,
 ): Promise<ChallengeRecord> {
   try {
-    return await db.transaction(async (tx) => {
-      const habitId = crypto.randomUUID();
-      const challengeId = crypto.randomUUID();
+    return await dbClient.transaction(async (tx) => {
+      const habitId = globalThis.crypto.randomUUID();
+      const challengeId = globalThis.crypto.randomUUID();
       const now = new Date();
       const todayLocal = getLocalDateString(now, input.timezone);
       const initialState = createInitialChallengeState();
@@ -333,21 +344,22 @@ export async function createChallengeForUser(
 export async function ensureDemoSeededChallenge(
   uid: string,
   resetToFresh66 = false,
+  dbClient: MountainDatabase = defaultDb,
 ): Promise<ChallengeRecord> {
-  const existing = await listUserChallenges(uid);
+  const existing = await listUserChallenges(uid, dbClient);
   if (existing.length > 0 && !resetToFresh66) {
     return existing[0];
   }
 
   try {
-    return await db.transaction(async (tx) => {
+    return await dbClient.transaction(async (tx) => {
       if (resetToFresh66) {
         await tx.delete(challenges).where(eq(challenges.userId, uid));
         await tx.delete(habits).where(eq(habits.userId, uid));
       }
 
-      const habitId = crypto.randomUUID();
-      const challengeId = crypto.randomUUID();
+      const habitId = globalThis.crypto.randomUUID();
+      const challengeId = globalThis.crypto.randomUUID();
       const timezone = 'Asia/Kolkata';
       const todayLocal = getLocalDateString(new Date(), timezone);
       // Start 4 days ago so calendar demonstrates a missed/unlogged day without altering remaining_units (66)
@@ -405,6 +417,7 @@ export async function ensureDemoSeededChallenge(
 export async function getChallengeDetailForUser(
   uid: string,
   challengeId: string,
+  dbClient: MountainDatabase = defaultDb,
 ): Promise<{
   challenge: ChallengeRecord;
   checkins: DailyCheckinRecord[];
@@ -415,7 +428,7 @@ export async function getChallengeDetailForUser(
   analytics: ChallengeAnalyticsSummary;
 }> {
   try {
-    const rows = await db
+    const rows = await dbClient
       .select({
         challenge: challenges,
         habit: habits,
@@ -434,7 +447,7 @@ export async function getChallengeDetailForUser(
 
     const challenge = mapChallengeRow(rows[0].challenge, rows[0].habit);
 
-    const checkinRows = await db
+    const checkinRows = await dbClient
       .select()
       .from(dailyCheckins)
       .where(
@@ -447,7 +460,7 @@ export async function getChallengeDetailForUser(
 
     const checkins = checkinRows.map(mapCheckinRow);
 
-    const achievementRows = await db
+    const achievementRows = await dbClient
       .select()
       .from(achievements)
       .where(
@@ -466,7 +479,7 @@ export async function getChallengeDetailForUser(
       unlockedAt: a.unlockedAt.toISOString(),
     }));
 
-    const correctionRows = await db
+    const correctionRows = await dbClient
       .select()
       .from(checkinCorrections)
       .where(
@@ -538,19 +551,22 @@ export async function getChallengeDetailForUser(
  * 7. Unlocks any eligible non-punitive achievement milestones.
  * 8. Rolls back all changes if any step fails.
  */
-export async function submitAtomicCheckin(params: {
-  uid: string;
-  challengeId: string;
-  result: CheckinResult;
-  requestedLocalDate?: string;
-  note?: string;
-}): Promise<{
+export async function submitAtomicCheckin(
+  params: {
+    uid: string;
+    challengeId: string;
+    result: CheckinResult;
+    requestedLocalDate?: string;
+    note?: string;
+  },
+  dbClient: MountainDatabase = defaultDb,
+): Promise<{
   challenge: ChallengeRecord;
   checkin: DailyCheckinRecord;
   unlockedAchievements: string[];
 }> {
   try {
-    return await db.transaction(async (tx) => {
+    return await dbClient.transaction(async (tx) => {
       // 1. Verify ownership
       const found = await tx
         .select({
@@ -647,7 +663,7 @@ export async function submitAtomicCheckin(params: {
       const [insertedCheckin] = await tx
         .insert(dailyCheckins)
         .values({
-          id: crypto.randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           challengeId: params.challengeId,
           userId: params.uid,
           localDate,
@@ -682,7 +698,7 @@ export async function submitAtomicCheckin(params: {
         await tx
           .insert(achievements)
           .values({
-            id: crypto.randomUUID(),
+            id: globalThis.crypto.randomUUID(),
             userId: params.uid,
             challengeId: params.challengeId,
             achievementType: achType,
@@ -728,17 +744,20 @@ export async function submitAtomicCheckin(params: {
  * Allows a user to explicitly correct an accidental same-day check-in while recording
  * old value, new value, reason, actor, and timestamp in the audit trail.
  */
-export async function correctExistingCheckin(params: {
-  uid: string;
-  challengeId: string;
-  input: CorrectCheckinInput;
-}): Promise<{
+export async function correctExistingCheckin(
+  params: {
+    uid: string;
+    challengeId: string;
+    input: CorrectCheckinInput;
+  },
+  dbClient: MountainDatabase = defaultDb,
+): Promise<{
   challenge: ChallengeRecord;
   checkin: DailyCheckinRecord;
   correction: CheckinCorrectionRecord;
 }> {
   try {
-    return await db.transaction(async (tx) => {
+    return await dbClient.transaction(async (tx) => {
       const found = await tx
         .select({
           challenge: challenges,
@@ -842,7 +861,7 @@ export async function correctExistingCheckin(params: {
       const [correctionRow] = await tx
         .insert(checkinCorrections)
         .values({
-          id: crypto.randomUUID(),
+          id: globalThis.crypto.randomUUID(),
           checkinId: existingCheckin.id,
           challengeId: params.challengeId,
           userId: params.uid,
@@ -885,15 +904,18 @@ export async function correctExistingCheckin(params: {
  * Updates or adds a daily reflection journal note on an existing check-in record,
  * strictly enforcing user ownership.
  */
-export async function updateCheckinJournalNote(params: {
-  uid: string;
-  challengeId: string;
-  checkinId: string;
-  note: string;
-}): Promise<DailyCheckinRecord> {
+export async function updateCheckinJournalNote(
+  params: {
+    uid: string;
+    challengeId: string;
+    checkinId: string;
+    note: string;
+  },
+  dbClient: MountainDatabase = defaultDb,
+): Promise<DailyCheckinRecord> {
   try {
     const trimmed = params.note.trim();
-    const updated = await db
+    const updated = await dbClient
       .update(dailyCheckins)
       .set({
         note: trimmed.length > 0 ? trimmed : null,

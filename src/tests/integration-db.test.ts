@@ -164,3 +164,91 @@ test('PostgreSQL integration: atomic check-in, duplicate rejection, relapse, cor
     await deleteUserAccountData(userB);
   }
 });
+
+test('Cloudflare Pages Function Web Fetch handler (handleApiRequest) executes full lifecycle against PostgreSQL', async () => {
+  const { handleApiRequest } = await import('../worker/api-handler.ts');
+  const env = { DEMO_SESSION_SECRET: 'cloudflare-integration-secret-key-32-bytes' };
+
+  // 1. Issue signed demo session via POST /api/auth/demo-session
+  const sessionRes = await handleApiRequest(
+    new Request('https://mountain-66.pages.dev/api/auth/demo-session', {
+      method: 'POST',
+    }),
+    env,
+  );
+  assert.equal(sessionRes.status, 200);
+  const { token } = (await sessionRes.json()) as { token: string };
+  const authHeaders = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  };
+
+  try {
+    // 2. GET /api/profile seeds demo challenge and returns profile
+    const profileRes = await handleApiRequest(
+      new Request('https://mountain-66.pages.dev/api/profile', {
+        method: 'GET',
+        headers: authHeaders,
+      }),
+      env,
+    );
+    assert.equal(profileRes.status, 200);
+    const { profile } = (await profileRes.json()) as {
+      profile: { id: string; reminderTime: string };
+    };
+    assert.ok(profile.id.startsWith('demo_sandbox_'));
+
+    // 3. GET /api/challenges returns the seeded 66-unit challenge
+    const listRes = await handleApiRequest(
+      new Request('https://mountain-66.pages.dev/api/challenges', {
+        method: 'GET',
+        headers: authHeaders,
+      }),
+      env,
+    );
+    assert.equal(listRes.status, 200);
+    const { challenges } = (await listRes.json()) as {
+      challenges: Array<{ id: string; remainingUnits: number }>;
+    };
+    assert.equal(challenges.length, 1);
+    assert.equal(challenges[0].remainingUnits, 66);
+
+    // 4. POST /api/challenges/:id/checkins carves 1 unit (66 -> 65) and saves journal note
+    const challengeId = challenges[0].id;
+    const checkinRes = await handleApiRequest(
+      new Request(
+        `https://mountain-66.pages.dev/api/challenges/${challengeId}/checkins`,
+        {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({
+            result: 'success',
+            note: 'Verified through Cloudflare Pages Function Web Fetch handler.',
+          }),
+        },
+      ),
+      env,
+    );
+    assert.equal(checkinRes.status, 201);
+    const checkinData = (await checkinRes.json()) as {
+      challenge: { remainingUnits: number; successfulDays: number };
+      latestCheckin: { id: string; note: string };
+    };
+    assert.equal(checkinData.challenge.remainingUnits, 65);
+    assert.equal(checkinData.challenge.successfulDays, 1);
+    assert.equal(
+      checkinData.latestCheckin.note,
+      'Verified through Cloudflare Pages Function Web Fetch handler.',
+    );
+  } finally {
+    // 5. DELETE /api/profile cleans up all user data
+    const delRes = await handleApiRequest(
+      new Request('https://mountain-66.pages.dev/api/profile', {
+        method: 'DELETE',
+        headers: authHeaders,
+      }),
+      env,
+    );
+    assert.equal(delRes.status, 200);
+  }
+});

@@ -270,17 +270,164 @@ test('notification service triggers at chosen local time and uses supportive, no
 });
 
 test('server-signed demo sandbox tokens verify HMAC signature and reject unsigned or forged tokens', async () => {
-  const { createSignedDemoToken, verifySignedDemoToken } = await import(
-    '../middleware/auth.ts'
+  const { createSignedDemoTokenWeb, verifySignedDemoTokenWeb } = await import(
+    '../lib/cloudflare-auth.ts'
   );
 
-  const validToken = createSignedDemoToken('sandbox_test1234');
-  assert.equal(verifySignedDemoToken(validToken), 'sandbox_test1234');
+  const env = { DEMO_SESSION_SECRET: 'test-cloudflare-demo-secret-32-chars-minimum' };
+  const validToken = await createSignedDemoTokenWeb('sandbox_test1234', env);
+  assert.equal(await verifySignedDemoTokenWeb(validToken, env), 'sandbox_test1234');
 
   // Unsigned token must be rejected
-  assert.equal(verifySignedDemoToken('demo:sandbox_test1234'), null);
+  assert.equal(await verifySignedDemoTokenWeb('demo:sandbox_test1234', env), null);
 
   // Tampered session ID with original signature must be rejected
   const sig = validToken.split('.')[1];
-  assert.equal(verifySignedDemoToken(`demo:sandbox_victim99.${sig}`), null);
+  assert.equal(
+    await verifySignedDemoTokenWeb(`demo:sandbox_victim99.${sig}`, env),
+    null,
+  );
+});
+
+test('Cloudflare Web Crypto RS256 Firebase ID token verifier validates real signatures and rejects forged or expired JWTs', async () => {
+  const { verifyFirebaseIdTokenWeb } = await import('../lib/cloudflare-auth.ts');
+
+  // Generate an ephemeral 2048-bit RSA keypair using standard Web Crypto
+  const keyPair = await globalThis.crypto.subtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify'],
+  );
+
+  const publicJwk = (await globalThis.crypto.subtle.exportKey(
+    'jwk',
+    keyPair.publicKey,
+  )) as JsonWebKey & { kid?: string };
+  publicJwk.kid = 'test-firebase-key-1';
+
+  const toBase64Url = (input: string | Uint8Array): string => {
+    const bytes =
+      typeof input === 'string' ? new TextEncoder().encode(input) : input;
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return globalThis
+      .btoa(binary)
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+  };
+
+  const signJwt = async (payloadObj: Record<string, unknown>, kid = 'test-firebase-key-1') => {
+    const headerB64 = toBase64Url(JSON.stringify({ alg: 'RS256', kid, typ: 'JWT' }));
+    const payloadB64 = toBase64Url(JSON.stringify(payloadObj));
+    const signingInput = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
+    const sigBuf = await globalThis.crypto.subtle.sign(
+      'RSASSA-PKCS1-v1_5',
+      keyPair.privateKey,
+      signingInput,
+    );
+    return `${headerB64}.${payloadB64}.${toBase64Url(new Uint8Array(sigBuf))}`;
+  };
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const env = { FIREBASE_PROJECT_ID: 'mountain66-cloudflare-test' };
+
+  // 1. Valid Firebase ID Token passes verification
+  const validJwt = await signJwt({
+    iss: 'https://securetoken.google.com/mountain66-cloudflare-test',
+    aud: 'mountain66-cloudflare-test',
+    sub: 'firebase_user_abc123',
+    email: 'climber@mountain66.app',
+    name: 'Alpine Climber',
+    iat: nowSec - 60,
+    exp: nowSec + 3600,
+    auth_time: nowSec - 60,
+  });
+
+  const verified = await verifyFirebaseIdTokenWeb(validJwt, env, [publicJwk]);
+  assert.equal(verified.sub, 'firebase_user_abc123');
+  assert.equal(verified.email, 'climber@mountain66.app');
+
+  // 2. Expired token is rejected
+  const expiredJwt = await signJwt({
+    iss: 'https://securetoken.google.com/mountain66-cloudflare-test',
+    aud: 'mountain66-cloudflare-test',
+    sub: 'firebase_user_abc123',
+    iat: nowSec - 7200,
+    exp: nowSec - 3600,
+  });
+  await assert.rejects(async () => {
+    await verifyFirebaseIdTokenWeb(expiredJwt, env, [publicJwk]);
+  }, /expired/i);
+
+  // 3. Wrong audience is rejected
+  const wrongAudJwt = await signJwt({
+    iss: 'https://securetoken.google.com/mountain66-cloudflare-test',
+    aud: 'some-other-project',
+    sub: 'firebase_user_abc123',
+    iat: nowSec - 60,
+    exp: nowSec + 3600,
+  });
+  await assert.rejects(async () => {
+    await verifyFirebaseIdTokenWeb(wrongAudJwt, env, [publicJwk]);
+  }, /audience/i);
+
+  // 4. Tampered payload with original signature is rejected
+  const [h, , s] = validJwt.split('.');
+  const tamperedPayload = toBase64Url(
+    JSON.stringify({
+      iss: 'https://securetoken.google.com/mountain66-cloudflare-test',
+      aud: 'mountain66-cloudflare-test',
+      sub: 'attacker_uid_999',
+      iat: nowSec - 60,
+      exp: nowSec + 3600,
+    }),
+  );
+  await assert.rejects(async () => {
+    await verifyFirebaseIdTokenWeb(`${h}.${tamperedPayload}.${s}`, env, [publicJwk]);
+  }, /signature/i);
+});
+
+test('Cloudflare Pages Function Web Fetch API router issues signed demo tokens and rejects unauthenticated requests', async () => {
+  const { handleApiRequest } = await import('../worker/api-handler.ts');
+  const env = { DEMO_SESSION_SECRET: 'test-cloudflare-demo-secret-32-chars-minimum' };
+
+  // POST /api/auth/demo-session returns a signed HMAC token
+  const sessionRes = await handleApiRequest(
+    new Request('https://mountain-66.pages.dev/api/auth/demo-session', {
+      method: 'POST',
+    }),
+    env,
+  );
+  assert.equal(sessionRes.status, 200);
+  const sessionData = (await sessionRes.json()) as { token: string };
+  assert.ok(sessionData.token.startsWith('demo:sandbox_'));
+
+  // Unauthenticated GET /api/challenges is rejected with 401
+  const unauthRes = await handleApiRequest(
+    new Request('https://mountain-66.pages.dev/api/challenges', {
+      method: 'GET',
+    }),
+    env,
+  );
+  assert.equal(unauthRes.status, 401);
+
+  // Forged demo token is rejected with 401 before touching the database
+  const forgedRes = await handleApiRequest(
+    new Request('https://mountain-66.pages.dev/api/challenges', {
+      method: 'GET',
+      headers: {
+        Authorization: 'Bearer demo:sandbox_forged123',
+      },
+    }),
+    env,
+  );
+  assert.equal(forgedRes.status, 401);
 });

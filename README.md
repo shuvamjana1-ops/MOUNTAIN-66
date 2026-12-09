@@ -11,44 +11,101 @@ MOUNTAIN 66 turns habit improvement into a persistent, visual 66-unit 3D mountai
 
 ---
 
-## Architecture & Stack
+## Architecture & Cloudflare Deployment Stack
 
-- **Frontend**: React 19 + TypeScript + Tailwind CSS v4 + React Router
-- **3D Procedural Engine**: Three.js (`src/engine/mountain-generator.ts`, `src/engine/terrain-controller.ts`, `src/components/mountain/MountainViewport3D.tsx`) with seeded multi-fractal FBM noise, slope-based biome vertex coloring, `RoomEnvironment` PBR lighting, composite `THREE.Group` base camp & summit cairn models, software-WebGL adaptive pacing (`isSoftwareGl` + `afterDraw`), and a deterministic 2D SVG topographic fallback (`MountainFallbackView.tsx`).
-- **Database & Auth**:
-  - **Live Provisioned Stack**: Google Cloud SQL for PostgreSQL + Drizzle ORM (`src/db/schema.ts`, `src/db/index.ts`) + Firebase Authentication (Google Sign-In via OAuth + isolated PostgreSQL Demo Sandbox mode).
-  - **Supabase Migration & Atomic RPC**: Complete PostgreSQL DDL, Row Level Security (RLS) policies, indexes, and the `public.submit_daily_checkin` PL/pgSQL atomic transaction function are included in [`supabase/migrations/0001_mountain_66_schema.sql`](supabase/migrations/0001_mountain_66_schema.sql).
-- **Validation & Forms**: Zod + React Hook Form (`src/lib/validation/schemas.ts`)
-- **Analytics**: Recharts (`src/pages/AnalyticsPage.tsx`)
+- **Frontend**: Vite + React 19 + TypeScript + Tailwind CSS v4 + React Router (`dist/` static output).
+- **Cloudflare Edge API (`functions/api/[[route]].ts` & `src/worker/api-handler.ts`)**:
+  - All `/api/*` endpoints run as **Cloudflare Pages Functions** (or standalone Cloudflare Workers via `src/worker/index.ts`) using standard Web Fetch `Request`/`Response` APIs.
+  - Local development (`server.ts`) bridges `/api/*` directly into `handleApiRequest` in `src/worker/api-handler.ts`, ensuring 100% parity between local dev and Cloudflare production/preview deployments.
+- **Web Crypto Server Authentication (`src/lib/cloudflare-auth.ts`)**:
+  - **Firebase ID Tokens (RS256)**: Verified on the server using the standard Web Crypto API (`crypto.subtle`) against Google's rotating public JWKs (`https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`), enforcing `alg`, `kid`, `aud`, `iss`, `sub`, `exp`, `iat`, and `auth_time` without relying on Node-only `firebase-admin` gRPC internals.
+  - **Demo Sandbox Sessions (HMAC-SHA256)**: Signed and verified in constant time on the server via `crypto.subtle.sign` / `crypto.subtle.verify` using `DEMO_SESSION_SECRET`, and held exclusively in browser JavaScript memory (never in `localStorage`).
+- **Cloudflare-Compatible PostgreSQL & Drizzle ORM (`src/db/cloudflare-db.ts` & `src/db/schema.ts`)**:
+  - Connects via a **Cloudflare Hyperdrive** binding (`env.HYPERDRIVE.connectionString`) or direct TCP PostgreSQL bindings (`SQL_HOST`, `SQL_PORT`, `SQL_DB_NAME`, `SQL_USER`, `SQL_PASSWORD`) under `nodejs_compat`, with automatic fallback to the local Node pool in `src/db/index.ts`.
+- **3D Procedural Engine**: Three.js (`src/engine/mountain-generator.ts`, `src/engine/terrain-controller.ts`, `src/components/mountain/MountainViewport3D.tsx`) + 2D SVG contour fallback (`MountainFallbackView.tsx`).
 
 ---
 
-## Commands
+## Cloudflare Pages Deployment Guide
 
+### 1. Build Settings (Cloudflare Pages Dashboard)
+- **Framework preset**: `Vite` (or `None`)
+- **Build command**: `npm run build`
+- **Build output directory**: `dist`
+- **Compatibility flags**: `nodejs_compat` (configured in `wrangler.toml`, compatibility date `2025-02-01` or later)
+- **Pages Functions directory**: `functions/` (automatically detected by Cloudflare Pages; `/public/_routes.json` routes `/api/*` to `functions/api/[[route]].ts`)
+
+### 2. Configure Cloudflare Hyperdrive for PostgreSQL (Recommended)
+Cloudflare Workers and Pages Functions cannot access local Cloud SQL Unix sockets (`/cloudsql/...`). Instead, connect your PostgreSQL database (Google Cloud SQL Public IP + SSL, Neon, Supabase PostgreSQL, or AWS RDS) through **Cloudflare Hyperdrive**:
 ```bash
-# Start full-stack Express + Vite server on port 3000
-npm run dev
+# 1. Create a Hyperdrive config pointing to your PostgreSQL instance
+npx wrangler hyperdrive create mountain-66-db \
+  --connection-string="postgres://USER:PASSWORD@YOUR_POSTGRES_HOST:5432/postgres?sslmode=require"
 
-# Run TypeScript typecheck / lint
-npm run lint
+# 2. Copy the returned Hyperdrive ID into wrangler.toml under [[hyperdrive]]:
+# [[hyperdrive]]
+# binding = "HYPERDRIVE"
+# id = "<YOUR_HYPERDRIVE_ID>"
+```
+*(Alternative without Hyperdrive)*: Set `SQL_HOST` (TCP hostname/IP), `SQL_PORT` (`5432`), `SQL_DB_NAME`, `SQL_USER`, and `SQL_PASSWORD` as Cloudflare Pages encrypted secrets.
 
-# Run unit and PostgreSQL database integration tests
-npx --yes tsx --test src/tests/domain.test.ts
-npx --yes tsx --test src/tests/integration-db.test.ts
+### 3. Variables & Secrets in Cloudflare Pages
+Configure the following in **Cloudflare Dashboard → Workers & Pages → mountain-66 → Settings → Variables and Secrets** (for both **Production** and **Preview** environments):
 
-# Production build
-npm run build
+| Name | Type | Purpose |
+|---|---|---|
+| `HYPERDRIVE` | Hyperdrive Binding | Pooled, low-latency PostgreSQL connection binding (`env.HYPERDRIVE.connectionString`). |
+| `FIREBASE_PROJECT_ID` | Environment Variable | Firebase project ID verified against ID token `aud` and `iss` claims (e.g., `peerless-dispatcher-tpd8p`). |
+| `DEMO_SESSION_SECRET` | Encrypted Secret | High-entropy random secret (32+ characters) used to HMAC-sign Demo Sandbox tokens. |
+| `VITE_FIREBASE_API_KEY` | Build/Env Variable | Public Firebase Web SDK API key (required at Vite build time if `firebase-applet-config.json` is excluded in CI). |
+| `VITE_FIREBASE_AUTH_DOMAIN` | Build/Env Variable | Firebase Auth domain (`<project-id>.firebaseapp.com`). |
+| `VITE_FIREBASE_PROJECT_ID` | Build/Env Variable | Firebase project ID for client initialization. |
+| `VITE_FIREBASE_APP_ID` | Build/Env Variable | Firebase Web App ID. |
+| `VITE_API_BASE_URL` | Optional Build Variable | Leave unset/empty for same-origin Cloudflare Pages Functions (`/api/*`), or set to an external Worker URL if hosting the Worker separately. |
+
+### 4. Firebase Authorized Domains
+To allow Google Sign-In on your Cloudflare Pages deployment:
+1. Open the **Firebase Console → Authentication → Settings → Authorized domains**.
+2. Add your Cloudflare Pages production domain (e.g., `mountain-66.pages.dev`), any custom domain, and preview subdomain if needed.
+
+### 5. Database Schema Push / Migration
+Run Drizzle schema push or the SQL migration against your target PostgreSQL database before first use:
+```bash
+# Option A: Run the full SQL schema migration in psql or your PostgreSQL console
+psql "$POSTGRES_URL" -f supabase/migrations/0001_mountain_66_schema.sql
+
+# Option B: Push schema with Drizzle Kit
+npx drizzle-kit push --config=src/db/drizzle.config.ts
 ```
 
 ---
 
-## Database Setup & Migrations
+## Bun Blocked-Install Lifecycle Scripts Review
 
-### 1. AI Studio Cloud SQL (PostgreSQL) — Pre-Configured
-In this workspace, Cloud SQL PostgreSQL and Firebase Google OAuth are already provisioned and active. Schema changes in `src/db/schema.ts` are managed via Drizzle Kit (`src/db/drizzle.config.ts`).
+Running `bun pm untrusted` lists three package lifecycle scripts blocked by default:
+- `@google/genai` (`[preinstall]: echo 'preinstall: no-op'`): A literal no-op shell echo.
+- `protobufjs` (`[postinstall]: node scripts/postinstall`): Optional CLI/deprecation check for `protobufjs` (transitive dependency of `firebase-admin`); not required at build or runtime.
+- `@firebase/util` (`[postinstall]: node ./postinstall.js`): Generates legacy CJS/ESM compatibility stubs for older bundlers; Vite 8 and Cloudflare Workers resolve package `exports` directly without it.
 
-### 2. External Supabase + Vercel Deployment Steps
-If deploying externally with Supabase and Vercel:
-1. Create a new Supabase project and open the **SQL Editor**.
-2. Run the full migration script in `supabase/migrations/0001_mountain_66_schema.sql` to create `profiles`, `habits`, `challenges`, `daily_checkins`, `achievements`, and `checkin_corrections`, enable Row Level Security (`auth.uid() = user_id`), and register the `public.submit_daily_checkin` atomic RPC function.
-3. Configure environment variables in Vercel (`.env.example`) and deploy.
+**Decision**: None of these three scripts are required for building, testing, or deploying MOUNTAIN 66. Leave them untrusted (`trustedDependencies` is intentionally omitted) to minimize supply-chain risk.
+
+---
+
+## Local Development & Testing Commands
+
+```bash
+# Start local Vite + Cloudflare Web Fetch API bridge on port 3000
+npm run dev
+
+# TypeScript check
+npm run lint
+
+# Run pure domain, Web Crypto auth, and Cloudflare API handler unit tests
+npx --yes tsx --test src/tests/domain.test.ts
+
+# Run live PostgreSQL database integration tests (requires configured PostgreSQL env)
+npx --yes tsx --test src/tests/integration-db.test.ts
+
+# Production Vite build (outputs static frontend to dist/)
+npm run build
+```

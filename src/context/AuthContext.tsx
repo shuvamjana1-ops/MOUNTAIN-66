@@ -17,6 +17,22 @@ import { UserProfile } from '../types/mountain.ts';
 // In-memory module reference for the server-signed Demo Sandbox bearer token (never stored in localStorage/sessionStorage)
 let inMemoryDemoToken: string | null = null;
 
+/**
+ * Resolves `/api/*` paths to either same-origin Cloudflare Pages Functions (default)
+ * or an explicit Cloudflare Worker origin when `VITE_API_BASE_URL` is configured.
+ */
+export function resolveApiUrl(path: string): string {
+  const baseUrl = (
+    (import.meta.env.VITE_API_BASE_URL as string | undefined) || ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  if (!baseUrl) {
+    return path;
+  }
+  return path.startsWith('/') ? `${baseUrl}${path}` : `${baseUrl}/${path}`;
+}
+
 interface AuthContextValue {
   profile: UserProfile | null;
   loading: boolean;
@@ -48,7 +64,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     if (inMemoryDemoToken) {
       return inMemoryDemoToken;
     }
-    const res = await fetch('/api/auth/demo-session', {
+    const res = await fetch(resolveApiUrl('/api/auth/demo-session'), {
       method: 'POST',
     });
     if (!res.ok) {
@@ -84,7 +100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         headers.set('Content-Type', 'application/json');
       }
 
-      const response = await fetch(path, {
+      const response = await fetch(resolveApiUrl(path), {
         ...init,
         headers,
       });
@@ -111,7 +127,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         setProfile(null);
         return;
       }
-      const res = await fetch('/api/profile', {
+      const res = await fetch(resolveApiUrl('/api/profile'), {
         headers: {
           Authorization: `Bearer ${token}`,
         },
