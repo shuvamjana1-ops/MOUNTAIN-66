@@ -14,7 +14,8 @@ import {
 import { auth, googleAuthProvider } from '../lib/firebase.ts';
 import { UserProfile } from '../types/mountain.ts';
 
-const DEMO_STORAGE_KEY = 'mountain66_demo_session_id';
+// In-memory module reference for the server-signed Demo Sandbox bearer token (never stored in localStorage/sessionStorage)
+let inMemoryDemoToken: string | null = null;
 
 interface AuthContextValue {
   profile: UserProfile | null;
@@ -34,36 +35,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [demoSessionId, setDemoSessionId] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    const params = new URLSearchParams(window.location.search);
-    const existing = window.localStorage.getItem(DEMO_STORAGE_KEY);
-    if (params.get('autostart') === '1' && !existing) {
-      const generated = `sandbox_${Math.random().toString(36).slice(2, 10)}`;
-      window.localStorage.setItem(DEMO_STORAGE_KEY, generated);
-      return generated;
-    }
-    return existing;
-  });
+  const [demoBearerToken, setDemoBearerToken] = useState<string | null>(
+    () => inMemoryDemoToken,
+  );
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(false);
-  const [profileLoading, setProfileLoading] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    return Boolean(window.localStorage.getItem(DEMO_STORAGE_KEY));
-  });
+  const [profileLoading, setProfileLoading] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Obtain Bearer token in memory (either Firebase ID Token or Demo Sandbox token)
+  const requestSignedDemoToken = useCallback(async (): Promise<string> => {
+    if (inMemoryDemoToken) {
+      return inMemoryDemoToken;
+    }
+    const res = await fetch('/api/auth/demo-session', {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      throw new Error('Failed to initialize signed demo sandbox session.');
+    }
+    const data = (await res.json()) as { token: string };
+    inMemoryDemoToken = data.token;
+    setDemoBearerToken(data.token);
+    return data.token;
+  }, []);
+
+  // Obtain Bearer token in memory (either Firebase ID Token or server-signed Demo Sandbox token)
   const getBearerToken = useCallback(async (): Promise<string | null> => {
     if (firebaseUser) {
       return await firebaseUser.getIdToken();
     }
-    if (demoSessionId) {
-      return `demo:${demoSessionId}`;
+    if (inMemoryDemoToken || demoBearerToken) {
+      return inMemoryDemoToken || demoBearerToken;
     }
     return null;
-  }, [firebaseUser, demoSessionId]);
+  }, [firebaseUser, demoBearerToken]);
 
   const apiFetch = useCallback(
     async <T,>(path: string, init: RequestInit = {}): Promise<T> => {
@@ -125,19 +131,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setFirebaseUser(user);
       if (user) {
         // Real Google Auth takes precedence over Demo Sandbox
-        window.localStorage.removeItem(DEMO_STORAGE_KEY);
-        setDemoSessionId(null);
+        inMemoryDemoToken = null;
+        setDemoBearerToken(null);
+      } else if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('autostart') === '1' && !inMemoryDemoToken) {
+          try {
+            await requestSignedDemoToken();
+          } catch (err) {
+            console.error(err);
+          }
+        }
       }
       setAuthReady(true);
     });
     return () => unsubscribe();
-  }, []);
+  }, [requestSignedDemoToken]);
 
   useEffect(() => {
     if (!authReady) return;
     let active = true;
     async function sync() {
-      if (!firebaseUser && !demoSessionId) {
+      if (!firebaseUser && !demoBearerToken) {
         setProfile(null);
         setProfileLoading(false);
         return;
@@ -150,12 +165,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => {
       active = false;
     };
-  }, [authReady, firebaseUser, demoSessionId, refreshProfile]);
+  }, [authReady, firebaseUser, demoBearerToken, refreshProfile]);
 
   const loading =
     !authReady ||
     profileLoading ||
-    (Boolean(firebaseUser || demoSessionId) && !profile);
+    (Boolean(firebaseUser || demoBearerToken) && !profile);
 
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
@@ -173,18 +188,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const enterDemoSandbox = useCallback(async () => {
     setAuthError(null);
-    let sessionId = window.localStorage.getItem(DEMO_STORAGE_KEY);
-    if (!sessionId) {
-      sessionId = `sandbox_${Math.random().toString(36).slice(2, 10)}`;
-      window.localStorage.setItem(DEMO_STORAGE_KEY, sessionId);
-    }
-    setDemoSessionId(sessionId);
-  }, []);
+    await requestSignedDemoToken();
+  }, [requestSignedDemoToken]);
 
   const signOut = useCallback(async () => {
     setAuthError(null);
-    window.localStorage.removeItem(DEMO_STORAGE_KEY);
-    setDemoSessionId(null);
+    inMemoryDemoToken = null;
+    setDemoBearerToken(null);
     setProfile(null);
     if (firebaseUser) {
       await firebaseSignOut(auth);
@@ -197,7 +207,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         profile,
         loading,
         authError,
-        isDemoMode: Boolean(demoSessionId && !firebaseUser),
+        isDemoMode: Boolean(demoBearerToken && !firebaseUser),
         signInWithGoogle,
         enterDemoSandbox,
         signOut,

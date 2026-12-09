@@ -327,7 +327,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
     renderer.shadowMap.enabled = qConfig.enableShadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    container.innerHTML = '';
+    container.replaceChildren();
     renderer.domElement.setAttribute('data-testid', 'mountain-3d-canvas');
     renderer.domElement.className = 'w-full h-full block outline-none';
     container.appendChild(renderer.domElement);

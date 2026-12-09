@@ -268,3 +268,19 @@ test('notification service triggers at chosen local time and uses supportive, no
   assert.ok(payload.body.length > 10);
   assert.equal(payload.localTimeFormatted, '20:05');
 });
+
+test('server-signed demo sandbox tokens verify HMAC signature and reject unsigned or forged tokens', async () => {
+  const { createSignedDemoToken, verifySignedDemoToken } = await import(
+    '../middleware/auth.ts'
+  );
+
+  const validToken = createSignedDemoToken('sandbox_test1234');
+  assert.equal(verifySignedDemoToken(validToken), 'sandbox_test1234');
+
+  // Unsigned token must be rejected
+  assert.equal(verifySignedDemoToken('demo:sandbox_test1234'), null);
+
+  // Tampered session ID with original signature must be rejected
+  const sig = validToken.split('.')[1];
+  assert.equal(verifySignedDemoToken(`demo:sandbox_victim99.${sig}`), null);
+});

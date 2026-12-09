@@ -2,7 +2,11 @@ import express from 'express';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
 import * as dotenv from 'dotenv';
-import { requireAuth, AuthRequest } from './src/middleware/auth.ts';
+import {
+  requireAuth,
+  AuthRequest,
+  createSignedDemoToken,
+} from './src/middleware/auth.ts';
 import {
   correctExistingCheckin,
   createChallengeForUser,
@@ -35,6 +39,12 @@ async function startServer() {
   // ===========================================================================
   // API ROUTES (All protected by requireAuth & Zod validation)
   // ===========================================================================
+
+  // POST /api/auth/demo-session — Issues a server-signed HMAC Demo Sandbox bearer token
+  app.post('/api/auth/demo-session', (_req, res) => {
+    const token = createSignedDemoToken();
+    res.json({ token });
+  });
 
   // GET /api/profile — Synchronizes & returns current authenticated user's profile
   app.get('/api/profile', requireAuth, async (req: AuthRequest, res) => {
