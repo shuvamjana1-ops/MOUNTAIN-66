@@ -1,13 +1,18 @@
 name = "mountain-66"
+main = "src/worker/index.ts"
 compatibility_date = "2025-02-01"
 compatibility_flags = ["nodejs_compat"]
-pages_build_output_dir = "dist"
 
 # =============================================================================
-# CLOUDFLARE PAGES + PAGES FUNCTIONS (`functions/api/[[route]].ts`)
-# Build command: npm run build
-# Build output directory: dist
+# CLOUDFLARE WORKERS WITH STATIC ASSETS + API WORKER (`npx wrangler deploy`)
+# Build command: bun run build (or npm run build)
+# Deploy command: npx wrangler deploy
 # =============================================================================
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
 [vars]
 FIREBASE_PROJECT_ID = "peerless-dispatcher-tpd8p"
@@ -24,11 +29,11 @@ FIREBASE_PROJECT_ID = "peerless-dispatcher-tpd8p"
 
 # =============================================================================
 # REQUIRED CLOUDFLARE SECRETS (Configure via Wrangler CLI or Cloudflare Dashboard)
-#   npx wrangler pages secret put DEMO_SESSION_SECRET --project-name mountain-66
+#   npx wrangler secret put DEMO_SESSION_SECRET
 # If not using Hyperdrive, you may alternatively set direct TCP PostgreSQL secrets:
-#   npx wrangler pages secret put SQL_HOST --project-name mountain-66
-#   npx wrangler pages secret put SQL_PORT --project-name mountain-66
-#   npx wrangler pages secret put SQL_DB_NAME --project-name mountain-66
-#   npx wrangler pages secret put SQL_USER --project-name mountain-66
-#   npx wrangler pages secret put SQL_PASSWORD --project-name mountain-66
+#   npx wrangler secret put SQL_HOST
+#   npx wrangler secret put SQL_PORT
+#   npx wrangler secret put SQL_DB_NAME
+#   npx wrangler secret put SQL_USER
+#   npx wrangler secret put SQL_PASSWORD
 # =============================================================================

@@ -26,15 +26,13 @@ MOUNTAIN 66 turns habit improvement into a persistent, visual 66-unit 3D mountai
 
 ---
 
-## Cloudflare Pages Deployment Guide
+## Cloudflare Deployment Guide (Workers with Static Assets & Pages)
 
-### 1. Build Settings (Cloudflare Pages Dashboard)
-- **Framework preset**: `React (Vite)`
-- **Build command**: `bun run build` (the repository uses `bun.lock`)
+### 1. Build & Deploy Settings (Cloudflare Dashboard)
+- **Build command**: `bun run build` (or `npm run build`)
+- **Deploy command**: `npx wrangler deploy` (uses `main = "src/worker/index.ts"` and `[assets] directory = "./dist"` in `wrangler.toml`)
 - **Build output directory**: `dist`
-- **Node version**: `24.12.0` (set `NODE_VERSION` in Pages build variables)
 - **Compatibility flags**: `nodejs_compat` (configured in `wrangler.toml`, compatibility date `2025-02-01` or later)
-- **Pages Functions directory**: `functions/` (automatically detected by Cloudflare Pages; `/public/_routes.json` routes `/api/*` to `functions/api/[[route]].ts`)
 
 ### 2. Configure Cloudflare Hyperdrive for PostgreSQL (Recommended)
 Cloudflare Workers and Pages Functions cannot access local Cloud SQL Unix sockets (`/cloudsql/...`). Instead, connect your PostgreSQL database (Google Cloud SQL Public IP + SSL, Neon, Supabase PostgreSQL, or AWS RDS) through **Cloudflare Hyperdrive**:
