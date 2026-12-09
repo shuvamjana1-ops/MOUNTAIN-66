@@ -13,18 +13,123 @@ MOUNTAIN 66 turns habit improvement into a persistent, visual 66-unit 3D mountai
 
 ---
 
-## Architecture & Cloudflare Deployment Stack
+## System Architecture
 
-- **Frontend**: Vite + React 19 + TypeScript + Tailwind CSS v4 + React Router (`dist/` static output).
-- **Cloudflare Edge API (`functions/api/[[route]].ts` & `src/worker/api-handler.ts`)**:
-  - All `/api/*` endpoints run as **Cloudflare Pages Functions** (or standalone Cloudflare Workers via `src/worker/index.ts`) using standard Web Fetch `Request`/`Response` APIs.
-  - Local development (`server.ts`) bridges `/api/*` directly into `handleApiRequest` in `src/worker/api-handler.ts`, ensuring 100% parity between local dev and Cloudflare production/preview deployments.
-- **Web Crypto Server Authentication (`src/lib/cloudflare-auth.ts`)**:
-  - **Firebase ID Tokens (RS256)**: Verified on the server using the standard Web Crypto API (`crypto.subtle`) against Google's rotating public JWKs (`https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`), enforcing `alg`, `kid`, `aud`, `iss`, `sub`, `exp`, `iat`, and `auth_time` without relying on Node-only `firebase-admin` gRPC internals.
-  - **Demo Sandbox Sessions (HMAC-SHA256)**: Signed and verified in constant time on the server via `crypto.subtle.sign` / `crypto.subtle.verify` using `DEMO_SESSION_SECRET`, and held exclusively in browser JavaScript memory (never in `localStorage`).
-- **Cloudflare-Compatible PostgreSQL & Drizzle ORM (`src/db/cloudflare-db.ts` & `src/db/schema.ts`)**:
-  - Connects via a **Cloudflare Hyperdrive** binding (`env.HYPERDRIVE.connectionString`) or direct TCP PostgreSQL bindings (`SQL_HOST`, `SQL_PORT`, `SQL_DB_NAME`, `SQL_USER`, `SQL_PASSWORD`) under `nodejs_compat`, with automatic fallback to the local Node pool in `src/db/index.ts`.
-- **3D Procedural Engine**: Three.js (`src/engine/mountain-generator.ts`, `src/engine/terrain-controller.ts`, `src/components/mountain/MountainViewport3D.tsx`) + 2D SVG contour fallback (`MountainFallbackView.tsx`).
+```text
++---------------------------------------------------------------------------------------------------+
+|                                  CLIENT LAYER (React 19 + Vite 8)                                 |
+|                                                                                                   |
+|  +-----------------------------+  +-----------------------------+  +---------------------------+  |
+|  | Content-Driven Responsive   |  | Procedural 3D Mountain      |  | Client Services & State   |  |
+|  | Grid System (CSS Grid)      |  | Engine (Three.js + WebGL)   |  |                           |  |
+|  |                             |  |                             |  | - AuthContext (Firebase   |  |
+|  | - < 680px: 4-Col Mobile     |  | - Mulberry32 PRNG + 2D FBM  |  |   Google OAuth + In-Mem   |  |
+|  |   + Fixed Bottom Nav        |  |   Simplex-like Ridge Noise  |  |   HMAC Demo Sandbox)      |  |
+|  | - 680-1119px: 8-Col Tablet  |  | - Spring-Damper Elevation   |  | - IANA Timezone Boundary  |  |
+|  |   + Vertical Side-Rail Nav  |  |   Morphing (66u -> 0u)      |  | - Local Reminder Engine   |  |
+|  | - >= 1120px: 12-Col Desktop |  | - 2D SVG Contour Fallback   |  |   & Browser Push Alerts   |  |
+|  |   + 264px Full Sidebar      |  |   for headless/low-GPU      |  |                           |  |
+|  +-----------------------------+  +-----------------------------+  +---------------------------+  |
++-------------------------------------------------|-------------------------------------------------+
+                                                  | HTTPS / JSON Fetch (/api/*)
+                                                  | Authorization: Bearer <ID_TOKEN | DEMO_TOKEN>
+                                                  v
++---------------------------------------------------------------------------------------------------+
+|                     EDGE & SERVER API LAYER (Cloudflare Workers / Express Bridge)                 |
+|                                                                                                   |
+|  +----------------------------------------------+  +-------------------------------------------+  |
+|  | Web Crypto Authentication & Security         |  | Pure Domain & Progress Engine             |  |
+|  | (src/lib/cloudflare-auth.ts)                 |  | (src/engine/progress-engine.ts)           |  |
+|  |                                              |  |                                           |  |
+|  | - RS256 Firebase JWT verification via        |  | - Deterministic 66-Unit State Machine     |  |
+|  |   Web Crypto API against Google Public JWKs  |  | - Success (-1u) vs Setback (+1u)          |  |
+|  | - Constant-time HMAC-SHA256 verification     |  | - Independent Streak & Milestone Calculus |  |
+|  |   for isolated Demo Sandbox sessions         |  | - Transparent Check-in Correction Audit   |  |
+|  +----------------------------------------------+  +-------------------------------------------+  |
++-------------------------------------------------|-------------------------------------------------+
+                                                  | Drizzle ORM (Cloudflare Hyperdrive / pg Pool)
+                                                  v
++---------------------------------------------------------------------------------------------------+
+|                               PERSISTENCE LAYER (PostgreSQL + Drizzle)                            |
+|                                                                                                   |
+|  +--------------+   +--------------+   +------------------+   +----------------+   +-----------+  |
+|  |    users     |-->|    habits    |-->|    challenges    |-->| daily_checkins |   | user_     |  |
+|  | (Firebase /  |   | (Name, Rule, |   | (seed, 66 units, |   | (unique per    |   | achieve-  |  |
+|  |  Demo UID,   |   |  Motivation) |   |  remaining_units,|   |  challenge_id  |   | ments &   |  |
+|  |  Timezone)   |   |              |   |  successful_days)|   |  + local_date) |   | audit_log)|  |
+|  +--------------+   +--------------+   +------------------+   +----------------+   +-----------+  |
++---------------------------------------------------------------------------------------------------+
+```
+
+### 1. Content-Driven Responsive UI Architecture (`src/index.css` & `src/components/layout/ResponsiveLayout.tsx`)
+Instead of arbitrary device-label breakpoints or shrinking desktop screens onto phones, MOUNTAIN 66 adapts its grid structure and navigation chrome at exact content-capacity thresholds:
+- **Mobile Tier (`< 680px` / `< 42.5rem` — 4-Column Grid)**:
+  - `16px` horizontal page margins, `16px` gutters, single-column focus flow.
+  - Fixed **Bottom Navigation Bar** (`Home`, `My Mountains`, `Journey`, `Profile`) respecting `env(safe-area-inset-bottom)`.
+  - Prioritizes the 3D mountain visualization first, daily check-in actions second, a compact 2×2 statistics group third, and collapsible `<ExpandableSection>` drawers for secondary logs and milestones.
+- **Tablet Tier (`680px–1119px` / `42.5rem–69.99rem` — 8-Column Grid)**:
+  - `24px` page margins, `16px` gutters, and a collapsible **Vertical Side-Rail Navigation** (`92px` icon+label rail expandable to `228px`).
+  - Composes related views side by side (e.g., 5-column 3D Mountain + 3-column Daily Check-in on Dashboard; 3-column Mountain List + 5-column Selected Mountain Inspector on My Mountains).
+- **Web / Desktop Tier (`>= 1120px` / `>= 70rem` — 12-Column Grid)**:
+  - `24px` page margins and gutters, constrained max canvas width (`1440px`) and reading measure (`65ch`), paired with a full-height fixed-width **Sidebar Navigation** (`264px`).
+  - Prominent central 3D mountain (`7 cols`), right-hand check-in and progress panel (`5 cols`), 4-card telemetry row (`3 cols each`), and side-by-side history and achievement panels (`6 cols + 6 cols`).
+
+### 2. Procedural 3D Mountain Engine (`src/engine/mountain-generator.ts` & `src/engine/terrain-controller.ts`)
+- **Deterministic Seeded Terrain**: Uses a `Mulberry32` PRNG and 4-octave Fractal Brownian Motion (FBM) ridge noise seeded by `challenge.terrainSeed` so a user's mountain silhouette is uniquely theirs across every session and device.
+- **Smooth Elevation Morphing**: `TerrainController` interpolates between `currentUnits` and `targetUnits` using a critically damped spring solver (`stiffness = 7.5`, `damping = 4.2`), smoothly lowering the peak toward a calm alpine valley as `remaining_units` approaches `0` and triggering a particle burst on daily check-in.
+- **High-DPI Canvas & Aspect-Ratio Stability**: Uses an `absolute inset-0` mount container with `requestAnimationFrame`-throttled `ResizeObserver` updates and dynamic camera distance scaling for narrow portrait viewports, plus an automatic 2D SVG contour fallback (`MountainFallbackView.tsx`) if WebGL is unavailable.
+
+### 3. Deterministic 66-Unit Progress Engine (`src/engine/progress-engine.ts`)
+- Pure, side-effect-free TypeScript state machine shared between the server API and unit test suite (`src/tests/domain.test.ts`).
+- **Non-Punitive Progress Separation**: Consecutive streaks (`currentSuccessStreak`, `longestSuccessStreak`) and cumulative mountain progress (`remainingUnits`, `successfulDays`, `relapseCount`) are computed independently. A setback (`+1 unit`) never resets `successfulDays` or revokes earned milestone badges (`7`, `14`, `30`, `45`, `66` cumulative days).
+- **Explicit Correction Audit Trail**: Modifying an already-logged day requires an explicit correction reason and records an immutable audit row (`checkin_corrections`) with `previous_result`, `new_result`, `reason`, and UTC timestamp.
+
+### 4. Edge API & Authentication Layer (`src/worker/api-handler.ts` & `src/lib/cloudflare-auth.ts`)
+- **Unified Web Fetch Handler**: All `/api/*` endpoints are implemented in `src/worker/api-handler.ts` using standard Web Fetch `Request`/`Response` objects. In production, Cloudflare Workers (`src/worker/index.ts`) and Cloudflare Pages Functions (`functions/api/[[route]].ts`) invoke `handleApiRequest` directly; in local dev, Express (`server.ts`) bridges `/api/*` requests to the exact same handler.
+- **Zero-gRPC Web Crypto Auth**:
+  - **Firebase ID Tokens (RS256)**: Verified via `crypto.subtle` against Google's public JWK set with strict validation of `alg`, `kid`, `aud`, `iss`, `sub`, `exp`, `iat`, and `auth_time`.
+  - **Demo Sandbox Tokens (HMAC-SHA256)**: Signed and verified in constant time via `crypto.subtle.sign` / `crypto.subtle.verify` using `DEMO_SESSION_SECRET`, isolating each demo visitor in their own seeded PostgreSQL profile.
+
+### 5. Relational Database Schema (`src/db/schema.ts` & `supabase/migrations/0001_mountain_66_schema.sql`)
+- **`users`**: Climber profile (`id`, `email`, `display_name`, `timezone`, `reminder_enabled`, `reminder_time`, `is_demo`).
+- **`habits`**: Habit definition (`id`, `user_id`, `name`, `description`, `success_criteria`).
+- **`challenges`**: 66-unit mountain state (`id`, `user_id`, `habit_id`, `initial_units`, `remaining_units`, `successful_days`, `relapse_count`, `terrain_seed`, `status`, `timezone`, `start_date`, `completed_at`).
+- **`daily_checkins`**: Daily log (`id`, `challenge_id`, `user_id`, `local_date`, `result`, `units_delta`, `note`), enforcing a database-level `UNIQUE (challenge_id, local_date)` constraint.
+- **`checkin_corrections`**: Immutable audit log of explicit same-day or historical check-in corrections.
+- **`user_achievements`**: Earned non-punitive milestone badges (`unique (challenge_id, achievement_type)`).
+
+### 6. Directory Structure
+```text
+├── functions/api/[[route]].ts       # Cloudflare Pages Functions catch-all entry
+├── src/
+│   ├── components/
+│   │   ├── layout/                  # ResponsivePageShell (4/8/12 grid), TopNav, SiteFooter
+│   │   ├── mountain/                # MountainViewport3D (Three.js) & MountainFallbackView (SVG)
+│   │   ├── notifications/           # DailyReminderBanner & NotificationSettingsPanel
+│   │   └── shared/                  # ConfirmModal, SiteSearch, PageSeo, CopyButton
+│   ├── context/AuthContext.tsx      # Firebase Google Auth & in-memory Demo Sandbox state
+│   ├── db/
+│   │   ├── schema.ts                # Drizzle ORM PostgreSQL table definitions & constraints
+│   │   ├── cloudflare-db.ts         # Hyperdrive / TCP PostgreSQL resolver for Workers
+│   │   └── index.ts                 # Local Node pg connection pool
+│   ├── engine/
+│   │   ├── mountain-generator.ts    # Seeded PRNG + 2D FBM procedural 3D mesh generator
+│   │   ├── terrain-controller.ts    # Spring-damper elevation morphing & particle system
+│   │   └── progress-engine.ts       # Pure 66-unit state machine & streak/milestone engine
+│   ├── lib/
+│   │   ├── cloudflare-auth.ts       # Web Crypto RS256 Firebase JWT & HMAC-SHA256 verifier
+│   │   ├── dates/timezone.ts        # IANA timezone local-date formatter & validator
+│   │   └── validation/schemas.ts    # Zod request/form validation schemas
+│   ├── pages/                       # Landing, Dashboard, Mountains, History, Analytics, Onboarding, Settings
+│   ├── services/mountain-service.ts # Transaction-safe PostgreSQL domain operations
+│   ├── tests/                       # Pure domain unit tests & live PostgreSQL integration tests
+│   └── worker/
+│       ├── api-handler.ts           # Edge-compatible REST API router (/api/*)
+│       └── index.ts                 # Standalone Cloudflare Worker entry point
+├── supabase/migrations/             # SQL DDL schema & Row-Level Security (RLS) policies
+├── server.ts                        # Local Express + Vite dev server bridging to api-handler.ts
+└── wrangler.toml                    # Cloudflare Workers & Hyperdrive configuration
+```
 
 ---
 

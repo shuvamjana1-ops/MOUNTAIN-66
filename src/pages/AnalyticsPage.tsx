@@ -9,8 +9,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { TopNav } from '../components/layout/TopNav.tsx';
-import { SiteFooter } from '../components/layout/SiteFooter.tsx';
+import {
+  ExpandableSection,
+  ResponsivePageShell,
+} from '../components/layout/ResponsiveLayout.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { ACHIEVEMENT_MILESTONES } from '../engine/progress-engine.ts';
 import {
@@ -72,22 +74,20 @@ export const AnalyticsPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
-        <TopNav activeChallengeId={challengeId} />
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 animate-pulse space-y-6">
-          <div className="h-8 w-64 bg-[#D6F0FF] rounded-xl" />
-          <div className="h-80 bg-[#EAF7FF] rounded-2xl border border-[#D6F0FF]" />
-        </main>
-      </div>
+      <ResponsivePageShell activeChallengeId={challengeId}>
+        <div className="mtn-grid animate-pulse">
+          <div className="mtn-col-full h-20 bg-[#D6F0FF] rounded-2xl" />
+          <div className="mtn-col-full h-80 bg-[#EAF7FF] rounded-2xl border border-[#D6F0FF]" />
+        </div>
+      </ResponsivePageShell>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
-        <TopNav activeChallengeId={challengeId} />
-        <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6">
-          <div className="mtn-card p-6 space-y-4">
+      <ResponsivePageShell activeChallengeId={challengeId}>
+        <div className="mtn-grid">
+          <div className="mtn-col-full mtn-card p-6 space-y-4">
             <h1 className="typo-section-heading">
               {error || 'No Analytics Data Found'}
             </h1>
@@ -98,22 +98,17 @@ export const AnalyticsPage: React.FC = () => {
               Return to Dashboard
             </Link>
           </div>
-        </main>
-      </div>
+        </div>
+      </ResponsivePageShell>
     );
   }
 
   const { challenge, achievements, analytics } = data;
 
   return (
-    <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
-      <TopNav activeChallengeId={challenge.id} />
-
-      <main
-        id="main-content"
-        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6"
-      >
-        <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[#D6F0FF]">
+    <ResponsivePageShell activeChallengeId={challenge.id}>
+      <div className="mtn-grid" data-testid="analytics-responsive-grid">
+        <header className="mtn-col-full flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[#D6F0FF]">
           <div className="space-y-2">
             <div className="typo-label text-[#287FC0]">
               Mountain Telemetry & Streak Separation
@@ -121,7 +116,7 @@ export const AnalyticsPage: React.FC = () => {
             <h1 className="typo-page-heading">
               {challenge.habit?.name} — Journey Analytics
             </h1>
-            <p className="typo-body max-w-2xl">
+            <p className="typo-body mtn-prose">
               Consecutive streaks and overall mountain progress are tracked
               independently. A broken streak never resets your mountain units or
               cumulative successful days.
@@ -134,12 +129,12 @@ export const AnalyticsPage: React.FC = () => {
           >
             Back to 3D Mountain
           </Link>
-        </div>
+        </header>
 
         {/* 6-Metric Summary Grid with Large Plus Jakarta Sans Statistics */}
         <section
           aria-label="Analytics Key Metrics"
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4"
+          className="mtn-col-full grid grid-cols-2 min-[680px]:grid-cols-3 min-[1120px]:grid-cols-6 gap-4"
         >
           <div className="mtn-card p-4 space-y-2">
             <div className="typo-label">Remaining Units</div>
@@ -156,9 +151,7 @@ export const AnalyticsPage: React.FC = () => {
             <div className="text-3xl font-extrabold text-[#167A70] font-stats">
               {analytics.successfulDays}
             </div>
-            <div className="typo-label">
-              Cumulative total
-            </div>
+            <div className="typo-label">Cumulative total</div>
           </div>
 
           <div className="mtn-card p-4 space-y-2">
@@ -166,9 +159,7 @@ export const AnalyticsPage: React.FC = () => {
             <div className="text-3xl font-extrabold text-[#17324D] font-stats">
               {analytics.relapseCount}
             </div>
-            <div className="typo-label">
-              +1 unit per event
-            </div>
+            <div className="typo-label">+1 unit per event</div>
           </div>
 
           <div className="mtn-card p-4 space-y-2">
@@ -186,9 +177,7 @@ export const AnalyticsPage: React.FC = () => {
             <div className="text-3xl font-extrabold text-[#287FC0] font-stats">
               {analytics.currentSuccessStreak}d
             </div>
-            <div className="typo-label">
-              Consecutive daily goals
-            </div>
+            <div className="typo-label">Consecutive daily goals</div>
           </div>
 
           <div className="mtn-card p-4 space-y-2">
@@ -196,16 +185,14 @@ export const AnalyticsPage: React.FC = () => {
             <div className="text-3xl font-extrabold text-[#167A70] font-stats">
               {analytics.longestSuccessStreak}d
             </div>
-            <div className="typo-label">
-              Personal best run
-            </div>
+            <div className="typo-label">Personal best run</div>
           </div>
         </section>
 
         {/* Recharts Elevation Profile Over Time */}
         <section
           aria-label="Mountain Units Elevation Chart"
-          className="mtn-card p-4 sm:p-6 space-y-4"
+          className="mtn-col-full mtn-card p-4 min-[1120px]:p-6 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-1">
@@ -275,61 +262,54 @@ export const AnalyticsPage: React.FC = () => {
         </section>
 
         {/* Non-Punitive Achievement Badges */}
-        <section className="mtn-card p-4 sm:p-6 space-y-4">
-          <div className="space-y-1">
-            <h2 className="typo-section-heading">
-              Non-Punitive Milestone Badges (7 · 14 · 30 · 45 · 66 Successful Days)
-            </h2>
-            <p className="typo-label">
-              Each badge reflects cumulative successful days logged on this
-              challenge. Reaching a milestone honors the days you showed up.
-            </p>
-          </div>
+        <div className="mtn-col-full">
+          <ExpandableSection
+            title="Non-Punitive Milestone Badges (7 · 14 · 30 · 45 · 66 Successful Days)"
+            subtitle="Each badge reflects cumulative successful days logged on this challenge"
+            badge={`${achievements.length}/${ACHIEVEMENT_MILESTONES.length}`}
+            defaultExpandedMobile={true}
+          >
+            <div className="grid grid-cols-1 min-[680px]:grid-cols-2 min-[1120px]:grid-cols-3 gap-4">
+              {ACHIEVEMENT_MILESTONES.map((m) => {
+                const unlocked = achievements.find(
+                  (a) => a.achievementType === m.type,
+                );
+                const isUnlocked =
+                  Boolean(unlocked) ||
+                  (m.requiredSuccessfulDays !== undefined &&
+                    challenge.successfulDays >= m.requiredSuccessfulDays) ||
+                  (m.requiresCompletion && challenge.remainingUnits === 0);
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {ACHIEVEMENT_MILESTONES.map((m) => {
-              const unlocked = achievements.find(
-                (a) => a.achievementType === m.type,
-              );
-              const isUnlocked =
-                Boolean(unlocked) ||
-                (m.requiredSuccessfulDays !== undefined &&
-                  challenge.successfulDays >= m.requiredSuccessfulDays) ||
-                (m.requiresCompletion && challenge.remainingUnits === 0);
-
-              return (
-                <div
-                  key={m.type}
-                  className={`p-4 rounded-2xl border space-y-2 ${
-                    isUnlocked
-                      ? 'bg-[#EAF7FF] border-[#78C6FF]'
-                      : 'bg-[#F5FBFF] border-[#D6F0FF]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-xs font-heading font-semibold">
-                    <span
-                      className={
-                        isUnlocked ? 'text-[#167A70]' : 'text-[#829BAD]'
-                      }
-                    >
-                      {isUnlocked ? '✓ Earned' : 'In Progress'}
-                    </span>
-                    <span className="text-[#58738A]">{m.subtitle}</span>
+                return (
+                  <div
+                    key={m.type}
+                    className={`p-4 rounded-2xl border space-y-2 ${
+                      isUnlocked
+                        ? 'bg-[#EAF7FF] border-[#78C6FF]'
+                        : 'bg-[#F5FBFF] border-[#D6F0FF]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-heading font-semibold">
+                      <span
+                        className={
+                          isUnlocked ? 'text-[#167A70]' : 'text-[#829BAD]'
+                        }
+                      >
+                        {isUnlocked ? '✓ Earned' : 'In Progress'}
+                      </span>
+                      <span className="text-[#58738A]">{m.subtitle}</span>
+                    </div>
+                    <h3 className="typo-card-heading">{m.title}</h3>
+                    <p className="typo-label text-[#405D75]">
+                      {m.measurementRule}
+                    </p>
                   </div>
-                  <h3 className="typo-card-heading">
-                    {m.title}
-                  </h3>
-                  <p className="typo-label text-[#405D75]">
-                    {m.measurementRule}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </main>
-
-      <SiteFooter />
-    </div>
+                );
+              })}
+            </div>
+          </ExpandableSection>
+        </div>
+      </div>
+    </ResponsivePageShell>
   );
 };

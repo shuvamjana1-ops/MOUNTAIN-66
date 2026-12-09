@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
-import { TopNav } from '../components/layout/TopNav.tsx';
-import { SiteFooter } from '../components/layout/SiteFooter.tsx';
+import { ResponsivePageShell } from '../components/layout/ResponsiveLayout.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import {
   CreateChallengeInput,
@@ -75,30 +74,25 @@ export const OnboardingPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
-      <TopNav />
-
-      <main
-        id="main-content"
-        className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6"
-      >
-        <div className="space-y-2">
+    <ResponsivePageShell>
+      <div className="mtn-grid items-start" data-testid="onboarding-responsive-grid">
+        <header className="mtn-col-full space-y-2 pb-6 border-b border-[#D6F0FF]">
           <div className="typo-label text-[#287FC0]">
             Challenge Onboarding · 66 Initial Mountain Units
           </div>
           <h1 className="typo-page-heading">
             Define Your 66-Unit Mountain Challenge
           </h1>
-          <p className="typo-body max-w-2xl">
+          <p className="typo-body mtn-prose">
             Set a clear, unmistakable daily standard so you always know at the
             end of the day whether you stayed on track or experienced a setback.
           </p>
-        </div>
+        </header>
 
-        {/* Explanation of the Three Day States before starting */}
-        <section
+        {/* Left Column on Tablet/Desktop: Explanation of the Three Day States (4 cols mobile, 3 cols tablet, 4 cols desktop) */}
+        <aside
           aria-label="How daily check-ins affect your mountain"
-          className="grid grid-cols-1 md:grid-cols-3 gap-4"
+          className="mtn-col-list space-y-4"
         >
           <div className="mtn-card p-4 space-y-2">
             <div className="typo-label text-[#167A70] font-semibold">
@@ -127,12 +121,13 @@ export const OnboardingPage: React.FC = () => {
               not automatically count as a relapse.
             </p>
           </div>
-        </section>
+        </aside>
 
+        {/* Right Column on Tablet/Desktop: Constrained-width Form (4 cols mobile, 5 cols tablet, 8 cols desktop) */}
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className="mtn-card p-4 sm:p-6 space-y-6"
+          className="mtn-col-detail mtn-card p-4 min-[1120px]:p-6 space-y-6"
         >
           <UtmHiddenFields />
 
@@ -246,7 +241,7 @@ export const OnboardingPage: React.FC = () => {
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-[#D6F0FF]">
+          <div className="grid grid-cols-1 min-[680px]:grid-cols-2 gap-6 pt-4 border-t border-[#D6F0FF]">
             <div className="space-y-2">
               <label
                 htmlFor="challenge-timezone"
@@ -346,9 +341,7 @@ export const OnboardingPage: React.FC = () => {
             </div>
           </div>
         </form>
-      </main>
-
-      <SiteFooter />
-    </div>
+      </div>
+    </ResponsivePageShell>
   );
 };

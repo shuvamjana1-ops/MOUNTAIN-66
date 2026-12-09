@@ -1,7 +1,9 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { TopNav } from '../components/layout/TopNav.tsx';
-import { SiteFooter } from '../components/layout/SiteFooter.tsx';
+import {
+  ExpandableSection,
+  ResponsivePageShell,
+} from '../components/layout/ResponsiveLayout.tsx';
 import { NotificationSettingsPanel } from '../components/notifications/NotificationSettingsPanel.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import {
@@ -78,7 +80,8 @@ export const DashboardPage: React.FC = () => {
     useDailyReminderScheduler({
       reminderEnabled: profile?.reminderEnabled ?? false,
       reminderTime: profile?.reminderTime ?? '20:00',
-      timezone: detail?.challenge.timezone || profile?.timezone || 'Asia/Kolkata',
+      timezone:
+        detail?.challenge.timezone || profile?.timezone || 'Asia/Kolkata',
       hasCheckedInToday: Boolean(detail?.todayCheckin),
     });
 
@@ -118,7 +121,13 @@ export const DashboardPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [apiFetch, enterDemoSandbox, profileId, requestedChallengeId, searchParams]);
+  }, [
+    apiFetch,
+    enterDemoSandbox,
+    profileId,
+    requestedChallengeId,
+    searchParams,
+  ]);
 
   useEffect(() => {
     loadDashboard();
@@ -284,73 +293,59 @@ export const DashboardPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
-        <TopNav />
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-          <div className="animate-pulse space-y-6">
-            <div className="h-8 w-64 bg-[#D6F0FF] rounded-xl" />
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 h-[440px] bg-[#EAF7FF] rounded-2xl border border-[#D6F0FF]" />
-              <div className="lg:col-span-5 h-[440px] bg-[#FFFFFF] rounded-2xl border border-[#D6F0FF]" />
-            </div>
-          </div>
-        </main>
-      </div>
+      <ResponsivePageShell>
+        <div className="mtn-grid animate-pulse">
+          <div className="mtn-col-full h-10 w-64 bg-[#D6F0FF] rounded-xl" />
+          <div className="mtn-col-mountain h-[340px] sm:h-[460px] bg-[#EAF7FF] rounded-2xl border border-[#D6F0FF]" />
+          <div className="mtn-col-checkin h-[340px] sm:h-[460px] bg-[#FFFFFF] rounded-2xl border border-[#D6F0FF]" />
+        </div>
+      </ResponsivePageShell>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
-        <TopNav />
-        <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6">
-          <div
-            role="alert"
-            className="mtn-card p-6 space-y-4"
+      <ResponsivePageShell>
+        <div role="alert" className="mtn-card p-6 space-y-4 max-w-2xl">
+          <h1 className="typo-section-heading">
+            Unable to Load Mountain Dashboard
+          </h1>
+          <p className="typo-body">{error}</p>
+          <button
+            type="button"
+            onClick={loadDashboard}
+            className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
           >
-            <h1 className="typo-section-heading">
-              Unable to Load Mountain Dashboard
-            </h1>
-            <p className="typo-body">{error}</p>
-            <button
-              type="button"
-              onClick={loadDashboard}
-              className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
-            >
-              Retry Connection
-            </button>
-          </div>
-        </main>
-      </div>
+            Retry Connection
+          </button>
+        </div>
+      </ResponsivePageShell>
     );
   }
 
   if (!detail) {
     return (
-      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
-        <TopNav />
-        <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 flex items-center justify-center">
-          <div className="mtn-card p-6 text-center space-y-4">
-            <div className="typo-label text-[#287FC0]">
-              Base Camp · No Active Mountain
-            </div>
-            <h1 className="typo-page-heading">
-              Begin Your First 66-Unit Mountain
-            </h1>
-            <p className="typo-body max-w-md mx-auto">
-              Define a personal habit goal and clear daily success criteria to
-              generate your procedural 3D mountain.
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('/onboarding')}
-              className="min-h-[48px] px-6 py-3 rounded-xl mtn-btn-primary cursor-pointer"
-            >
-              Create 66-Unit Challenge
-            </button>
+      <ResponsivePageShell>
+        <div className="mtn-card p-6 text-center space-y-4 max-w-xl mx-auto">
+          <div className="typo-label text-[#287FC0]">
+            Base Camp · No Active Mountain
           </div>
-        </main>
-      </div>
+          <h1 className="typo-page-heading">
+            Begin Your First 66-Unit Mountain
+          </h1>
+          <p className="typo-body mx-auto">
+            Define a personal habit goal and clear daily success criteria to
+            generate your procedural 3D mountain.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/onboarding')}
+            className="min-h-[48px] px-6 py-3 rounded-xl mtn-btn-primary cursor-pointer"
+          >
+            Create 66-Unit Challenge
+          </button>
+        </div>
+      </ResponsivePageShell>
     );
   }
 
@@ -374,42 +369,38 @@ export const DashboardPage: React.FC = () => {
     checkins.find((c) => c.localDate === activeDate) || null;
 
   return (
-    <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
-      <TopNav activeChallengeId={challenge.id} />
-
-      <main
-        id="main-content"
-        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6"
-      >
-        {/* Scheduled Local-Time Reminder Notification Banner */}
-        {activeReminderBanner && (
-          <div
-            role="status"
-            data-testid="active-scheduled-reminder-banner"
-            className="mtn-card-ice p-4 flex flex-wrap items-center justify-between gap-4"
-          >
-            <div className="space-y-2">
-              <div className="typo-label text-[#287FC0]">
-                {activeReminderBanner.title} · Scheduled for{' '}
-                {profile?.reminderTime} ({challenge.timezone})
-              </div>
-              <p className="typo-body text-[#17324D] font-medium">
-                {activeReminderBanner.body}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={dismissReminderBanner}
-              className="min-h-[48px] px-4 py-2 text-xs font-semibold text-[#17324D] bg-[#FFFFFF] hover:bg-[#BCE7FF] border border-[#D6F0FF] rounded-xl cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {/* Welcome Message & Active Habit Information Section */}
-        <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[#D6F0FF]">
+    <ResponsivePageShell activeChallengeId={challenge.id}>
+      {/* Scheduled Local-Time Reminder Notification Banner */}
+      {activeReminderBanner && (
+        <div
+          role="status"
+          data-testid="active-scheduled-reminder-banner"
+          className="mtn-card-ice p-4 flex flex-wrap items-center justify-between gap-4"
+        >
           <div className="space-y-2">
+            <div className="typo-label text-[#287FC0]">
+              {activeReminderBanner.title} · Scheduled for{' '}
+              {profile?.reminderTime} ({challenge.timezone})
+            </div>
+            <p className="typo-body text-[#17324D] font-medium">
+              {activeReminderBanner.body}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={dismissReminderBanner}
+            className="min-h-[48px] px-4 py-2 text-xs font-semibold text-[#17324D] bg-[#FFFFFF] hover:bg-[#BCE7FF] border border-[#D6F0FF] rounded-xl cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Content-Driven 4 / 8 / 12 Column Dashboard Grid */}
+      <div className="mtn-grid">
+        {/* 1. Dashboard Header & Daily Streak Badge (Full Grid Span) */}
+        <section className="mtn-col-full flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[#D6F0FF]">
+          <div className="space-y-2 min-w-0">
             <div className="flex flex-wrap items-center gap-2 typo-label font-stats">
               <span className="text-[#287FC0] font-semibold">
                 Welcome back, {profile?.displayName || 'Climber'}
@@ -428,7 +419,8 @@ export const DashboardPage: React.FC = () => {
                     : 'text-[#58738A]'
                 }
               >
-                Status: {challenge.status === 'completed' ? 'Completed' : 'Active'}
+                Status:{' '}
+                {challenge.status === 'completed' ? 'Completed' : 'Active'}
               </span>
             </div>
 
@@ -473,7 +465,8 @@ export const DashboardPage: React.FC = () => {
                       {analytics.currentSuccessStreak}
                     </span>
                     <span className="font-heading text-xs font-bold text-[#287FC0]">
-                      {analytics.currentSuccessStreak === 1 ? 'Day' : 'Days'} Streak
+                      {analytics.currentSuccessStreak === 1 ? 'Day' : 'Days'}{' '}
+                      Streak
                     </span>
                   </div>
                   <div className="text-[11px] font-medium text-[#58738A] font-stats">
@@ -486,13 +479,15 @@ export const DashboardPage: React.FC = () => {
 
             {challenge.habit?.successCriteria && (
               <p className="typo-body">
-                <span className="text-[#58738A] font-medium">Daily Success Criteria:</span>{' '}
+                <span className="text-[#58738A] font-medium">
+                  Daily Success Criteria:
+                </span>{' '}
                 {challenge.habit.successCriteria}
               </p>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {isDemoMode && (
               <button
                 type="button"
@@ -517,19 +512,444 @@ export const DashboardPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 4-Column Mountain Progress Statistics Group (Equal 16px mobile padding, 8px internal spacing, 36–48px 800 weight stats) */}
+        {/* 2. Primary Visual Focus: 3D Procedural Mountain Visualization
+            - Mobile (4-col): order-1 so the 3D mountain is the immediate primary focus
+            - Tablet (8-col) & Desktop (12-col): sits in the central left region beside check-in */}
+        <div className="mtn-col-mountain order-1 min-[680px]:order-2 w-full h-[340px] min-[680px]:h-[440px] min-[1120px]:h-[560px]">
+          <Suspense
+            fallback={
+              <div className="w-full h-full bg-[#EAF7FF] border border-[#D6F0FF] rounded-2xl flex items-center justify-center text-sm font-medium text-[#58738A]">
+                Loading procedural 3D mountain terrain...
+              </div>
+            }
+          >
+            <MountainViewport3D
+              seed={challenge.terrainSeed}
+              remainingUnits={challenge.remainingUnits}
+              initialUnits={challenge.initialUnits}
+              successfulDays={challenge.successfulDays}
+              relapseCount={challenge.relapseCount}
+              lastActionBanner={last3dBanner}
+            />
+          </Suspense>
+        </div>
+
+        {/* 3. Daily Check-in & Reflection Journal Actions
+            - Mobile (4-col): order-2 immediately below the 3D mountain so daily check-in is thumb-accessible
+            - Tablet (8-col) & Desktop (12-col): sits beside or below the 3D mountain */}
+        <div className="mtn-col-checkin order-2 min-[680px]:order-3 mtn-card p-4 sm:p-6 space-y-6">
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="typo-label text-[#287FC0]">
+                  Daily Check-in & Reflection Journal
+                </span>
+                <span className="typo-label font-stats">
+                  1 Final Check-in / Day
+                </span>
+              </div>
+
+              <h2 className="typo-section-heading">Record Your Daily Step</h2>
+            </div>
+
+            {/* Local Calendar Date Selector (48px touch targets) */}
+            <div className="space-y-2">
+              <span className="block typo-label text-[#17324D]">
+                Check-in Date ({challenge.timezone})
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {windowDates.map((dStr) => {
+                  const existing = checkins.find((c) => c.localDate === dStr);
+                  const isToday = dStr === todayLocalDate;
+                  const isSelected = dStr === activeDate;
+                  return (
+                    <button
+                      key={dStr}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDate(dStr);
+                        setPendingAction(null);
+                        setShowCorrectionForm(false);
+                        setIsEditingExistingNote(false);
+                        setCheckinFeedback(null);
+                      }}
+                      className={`min-h-[48px] px-3 py-2 text-xs font-heading font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#287FC0] text-[#FFFFFF] border-[#287FC0] shadow-xs'
+                          : 'bg-[#F5FBFF] text-[#405D75] border-[#D6F0FF] hover:bg-[#EAF7FF] hover:text-[#17324D]'
+                      }`}
+                    >
+                      {isToday ? `Today (${dStr.slice(5)})` : dStr.slice(5)}{' '}
+                      {existing
+                        ? existing.result === 'success'
+                          ? '· Goal Met'
+                          : '· Setback'
+                        : '· Unlogged'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Feedback Banner */}
+            {checkinFeedback && (
+              <div
+                role="status"
+                data-testid="checkin-feedback-banner"
+                className={`p-4 rounded-2xl border text-xs font-medium leading-relaxed ${
+                  checkinFeedback.type === 'success'
+                    ? 'bg-[#EAF7FF] border-[#78C6FF] text-[#167A70]'
+                    : checkinFeedback.type === 'conflict'
+                      ? 'bg-[#EAF7FF] border-[#9DD7FF] text-[#17324D]'
+                      : 'bg-[#FFF5F5] border-[#FCA5A5] text-[#991B1B]'
+                }`}
+              >
+                {checkinFeedback.message}
+              </div>
+            )}
+
+            {/* Check-in State for Active Date */}
+            {challenge.status === 'completed' ? (
+              <div className="p-4 bg-[#EAF7FF] border border-[#78C6FF] rounded-2xl space-y-2">
+                <div className="typo-label text-[#167A70] font-semibold">
+                  Challenge Completed · 0 Units Remaining
+                </div>
+                <p className="typo-body">
+                  You carved all 66 units of this mountain down to a peaceful
+                  alpine valley. Completed challenges are locked from ordinary
+                  daily check-ins.
+                </p>
+              </div>
+            ) : checkinForActiveDate ? (
+              <div
+                data-testid="today-checkin-complete-card"
+                className="p-4 bg-[#F5FBFF] border border-[#D6F0FF] rounded-2xl space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="typo-label">
+                    Confirmed Record for {activeDate}
+                  </span>
+                  <span
+                    className={`text-xs font-heading font-semibold ${
+                      checkinForActiveDate.result === 'success'
+                        ? 'text-[#167A70]'
+                        : 'text-[#58738A]'
+                    }`}
+                  >
+                    {checkinForActiveDate.result === 'success'
+                      ? 'I stayed on track (-1 Unit)'
+                      : 'Setback Logged (+1 Unit)'}
+                  </span>
+                </div>
+
+                {/* Display stored journal reflection note */}
+                <div
+                  data-testid="saved-journal-note-display"
+                  className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#D6F0FF] space-y-2 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="typo-label">Daily Reflection Journal</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingNoteText(checkinForActiveDate.note || '');
+                        setIsEditingExistingNote((prev) => !prev);
+                      }}
+                      className="text-[#287FC0] hover:text-[#17324D] font-semibold underline underline-offset-4 cursor-pointer"
+                    >
+                      {isEditingExistingNote
+                        ? 'Cancel'
+                        : checkinForActiveDate.note
+                          ? 'Edit Note'
+                          : '+ Add Journal Note'}
+                    </button>
+                  </div>
+                  {isEditingExistingNote ? (
+                    <form
+                      onSubmit={(e) =>
+                        handleSaveExistingJournalNote(
+                          e,
+                          checkinForActiveDate.id,
+                        )
+                      }
+                      className="space-y-2"
+                    >
+                      <textarea
+                        rows={2}
+                        maxLength={280}
+                        value={editingNoteText}
+                        onChange={(e) => setEditingNoteText(e.target.value)}
+                        placeholder="Write your reflection for this check-in..."
+                        aria-label="Edit reflection journal note"
+                        className="w-full min-h-[64px] p-3 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D]"
+                      />
+                      <div className="flex items-center justify-between">
+                        <span className="typo-label font-stats">
+                          {editingNoteText.length}/280
+                        </span>
+                        <button
+                          type="submit"
+                          disabled={savingExistingNote}
+                          className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
+                        >
+                          {savingExistingNote ? 'Saving...' : 'Save Note'}
+                        </button>
+                      </div>
+                    </form>
+                  ) : checkinForActiveDate.note ? (
+                    <p className="text-[#17324D] leading-relaxed">
+                      “{checkinForActiveDate.note}”
+                    </p>
+                  ) : (
+                    <p className="text-[#58738A] italic">
+                      No reflection note added for this date yet.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPendingAction(checkinForActiveDate.result)
+                    }
+                    className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-surface cursor-pointer"
+                  >
+                    Test Duplicate Check-in Protection
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowCorrectionForm((prev) => !prev)}
+                    className="min-h-[48px] px-4 py-2 text-xs font-semibold text-[#287FC0] hover:text-[#17324D] bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl transition-colors cursor-pointer"
+                  >
+                    {showCorrectionForm
+                      ? 'Close Correction Form'
+                      : 'Correct Entry (Audited)'}
+                  </button>
+                </div>
+
+                {showCorrectionForm && (
+                  <form
+                    onSubmit={handleCorrectCheckin}
+                    className="pt-4 border-t border-[#D6F0FF] space-y-4"
+                  >
+                    <div className="text-xs text-[#405D75]">
+                      Switch{' '}
+                      <span className="font-semibold text-[#17324D]">
+                        {activeDate}
+                      </span>{' '}
+                      from{' '}
+                      <strong className="text-[#17324D]">
+                        {checkinForActiveDate.result}
+                      </strong>{' '}
+                      to{' '}
+                      <strong className="text-[#287FC0]">
+                        {checkinForActiveDate.result === 'success'
+                          ? 'relapse (+1 unit)'
+                          : 'success (-1 unit)'}
+                      </strong>{' '}
+                      and record an audit entry:
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      value={correctionReason}
+                      onChange={(e) => setCorrectionReason(e.target.value)}
+                      placeholder="Reason for correction (recorded in audit log)..."
+                      className="w-full min-h-[48px] px-4 py-2 bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={submittingCorrection}
+                      className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
+                    >
+                      {submittingCorrection
+                        ? 'Applying Audited Correction...'
+                        : 'Confirm Audited Correction'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Daily Reflection Journal Input */}
+                <div className="p-4 rounded-2xl bg-[#F5FBFF] border border-[#D6F0FF] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="checkin-note-input"
+                      className="text-xs font-heading font-semibold text-[#17324D]"
+                    >
+                      Daily Journal Reflection Note (Optional)
+                    </label>
+                    <span className="typo-label font-stats">
+                      {checkinNote.length}/280
+                    </span>
+                  </div>
+                  <textarea
+                    id="checkin-note-input"
+                    rows={2}
+                    maxLength={280}
+                    value={checkinNote}
+                    onChange={(e) => setCheckinNote(e.target.value)}
+                    placeholder="What helped you stay grounded today, or what did you notice?"
+                    data-testid="daily-journal-note-input"
+                    className="w-full min-h-[64px] p-3 bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D] placeholder-[#58738A] focus:outline-none focus:border-[#287FC0]"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    {JOURNAL_PROMPTS.map((promptText, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setCheckinNote(promptText)}
+                        className="min-h-[40px] text-xs text-[#287FC0] hover:text-[#17324D] bg-[#FFFFFF] hover:bg-[#EAF7FF] border border-[#D6F0FF] px-3 py-1.5 rounded-xl transition-colors cursor-pointer text-left truncate max-w-full"
+                      >
+                        + “{promptText.slice(0, 42)}…”
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Two Daily Check-in Action Cards: SUCCESS & RELAPSE */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingAction('success');
+                      setCheckinFeedback(null);
+                    }}
+                    className={`min-h-[96px] p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
+                      pendingAction === 'success'
+                        ? 'bg-[#EAF7FF] border-[#287FC0] ring-2 ring-[#78C6FF] shadow-sm'
+                        : 'bg-[#F5FBFF] border-[#D6F0FF] hover:bg-[#EAF7FF] hover:border-[#78C6FF]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="typo-label text-[#167A70] font-semibold">
+                        -1 Mountain Unit
+                      </span>
+                      <span className="text-xs font-semibold text-[#167A70]">
+                        ✓ Success
+                      </span>
+                    </div>
+                    <div className="typo-card-heading">I stayed on track</div>
+                    <div className="typo-label">
+                      I met my goal · Carves 1 unit off the peak
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingAction('relapse');
+                      setCheckinFeedback(null);
+                    }}
+                    className={`min-h-[96px] p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
+                      pendingAction === 'relapse'
+                        ? 'bg-[#EAF7FF] border-[#58738A] ring-2 ring-[#9DD7FF] shadow-sm'
+                        : 'bg-[#F5FBFF] border-[#D6F0FF] hover:bg-[#EAF7FF] hover:border-[#9DD7FF]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="typo-label text-[#58738A] font-semibold">
+                        +1 Mountain Unit
+                      </span>
+                      <span className="text-xs font-semibold text-[#58738A]">
+                        + Setback
+                      </span>
+                    </div>
+                    <div className="typo-card-heading">I had a setback</div>
+                    <div className="typo-label">
+                      Supportive log · Preserves all past successes
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Explicit Confirmation Step Before Applying Check-in */}
+            {pendingAction && (
+              <div
+                role="region"
+                aria-label="Confirm Daily Check-in"
+                className="p-4 rounded-2xl bg-[#EAF7FF] border border-[#78C6FF] space-y-4 transition-all"
+              >
+                <div className="text-sm font-heading font-semibold text-[#17324D]">
+                  Confirm Check-in for {activeDate}:
+                </div>
+                <p className="text-xs text-[#405D75] leading-relaxed">
+                  {pendingAction === 'success' ? (
+                    <>
+                      Confirming{' '}
+                      <strong className="text-[#17324D]">
+                        “I stayed on track”
+                      </strong>{' '}
+                      will remove{' '}
+                      <strong className="text-[#167A70]">1 unit</strong> (from{' '}
+                      {challenge.remainingUnits} to{' '}
+                      {Math.max(0, challenge.remainingUnits - 1)} units) and
+                      increase your successful days to{' '}
+                      {challenge.successfulDays + 1}.
+                    </>
+                  ) : (
+                    <>
+                      Confirming{' '}
+                      <strong className="text-[#17324D]">
+                        “I had a setback”
+                      </strong>{' '}
+                      will add{' '}
+                      <strong className="text-[#17324D]">1 unit</strong> (from{' '}
+                      {challenge.remainingUnits} to{' '}
+                      {challenge.remainingUnits + 1} units). Your{' '}
+                      {challenge.successfulDays} historical successful day(s)
+                      remain permanently preserved.
+                    </>
+                  )}
+                </p>
+                {checkinNote.trim() && (
+                  <div className="text-xs text-[#17324D] bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl p-2">
+                    Journal Reflection: “{checkinNote.trim()}”
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPendingAction(null)}
+                    className="min-h-[48px] px-4 py-2 text-xs font-semibold text-[#17324D] bg-[#FFFFFF] hover:bg-[#BCE7FF] border border-[#D6F0FF] rounded-xl cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submittingCheckin}
+                    onClick={handleConfirmCheckin}
+                    data-testid="confirm-checkin-button"
+                    className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
+                  >
+                    {submittingCheckin
+                      ? 'Saving to Database...'
+                      : pendingAction === 'success'
+                        ? 'Confirm Goal Met (-1 Unit)'
+                        : 'Confirm Setback (+1 Unit)'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 4. Mountain Progress Statistics Group
+            - Mobile (4-col): order-3 compact 2x2 group below check-in
+            - Tablet (8-col) & Desktop (12-col): order-1 top statistics row (4 across) */}
         <section
           aria-label="Mountain Progress Summary"
-          className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+          className="mtn-col-full order-3 min-[680px]:order-1 grid grid-cols-2 min-[680px]:grid-cols-4 gap-4"
         >
           <div className="mtn-card p-4 sm:p-6 space-y-2">
-            <div className="typo-label">
-              Remaining Mountain Units
-            </div>
-            <div
-              data-testid="remaining-units-value"
-              className="typo-stat"
-            >
+            <div className="typo-label">Remaining Mountain Units</div>
+            <div data-testid="remaining-units-value" className="typo-stat">
               {challenge.remainingUnits}
               <span className="text-sm font-medium text-[#58738A] ml-1">
                 / {challenge.initialUnits}u
@@ -572,18 +992,14 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="mtn-card p-4 sm:p-6 space-y-2">
-            <div className="typo-label">
-              Successful Days
-            </div>
+            <div className="typo-label">Successful Days</div>
             <div
               data-testid="successful-days-value"
               className="typo-stat text-[#167A70]"
             >
               {challenge.successfulDays}
             </div>
-            <div className="typo-label">
-              Never erased after a setback
-            </div>
+            <div className="typo-label">Never erased after a setback</div>
           </div>
 
           <div className="mtn-card p-4 sm:p-6 space-y-2">
@@ -600,443 +1016,23 @@ export const DashboardPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Main Workspace Split: 3D Procedural Mountain Visual Centerpiece (Left 7 cols) + Daily Check-in Cards (Right 5 cols) */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* 3D Mountain Canvas Area */}
-          <div className="lg:col-span-7 w-full h-[340px] sm:h-[440px] lg:h-[560px]">
-            <Suspense
-              fallback={
-                <div className="w-full h-full bg-[#EAF7FF] border border-[#D6F0FF] rounded-2xl flex items-center justify-center text-sm font-medium text-[#58738A]">
-                  Loading procedural 3D mountain terrain...
-                </div>
-              }
-            >
-              <MountainViewport3D
-                seed={challenge.terrainSeed}
-                remainingUnits={challenge.remainingUnits}
-                initialUnits={challenge.initialUnits}
-                successfulDays={challenge.successfulDays}
-                relapseCount={challenge.relapseCount}
-                lastActionBanner={last3dBanner}
-              />
-            </Suspense>
-          </div>
-
-          {/* Daily Check-in & Reflection Journal Panel */}
-          <div className="lg:col-span-5 mtn-card p-4 sm:p-6 space-y-6">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="typo-label text-[#287FC0]">
-                    Daily Check-in & Reflection Journal
-                  </span>
-                  <span className="typo-label font-stats">
-                    1 Final Check-in / Day
-                  </span>
-                </div>
-
-                <h2 className="typo-section-heading">
-                  Record Your Daily Step
-                </h2>
-              </div>
-
-              {/* Local Calendar Date Selector (48px touch targets) */}
-              <div className="space-y-2">
-                <span className="block typo-label text-[#17324D]">
-                  Check-in Date ({challenge.timezone})
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {windowDates.map((dStr) => {
-                    const existing = checkins.find((c) => c.localDate === dStr);
-                    const isToday = dStr === todayLocalDate;
-                    const isSelected = dStr === activeDate;
-                    return (
-                      <button
-                        key={dStr}
-                        type="button"
-                        onClick={() => {
-                          setSelectedDate(dStr);
-                          setPendingAction(null);
-                          setShowCorrectionForm(false);
-                          setIsEditingExistingNote(false);
-                          setCheckinFeedback(null);
-                        }}
-                        className={`min-h-[48px] px-3 py-2 text-xs font-heading font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                          isSelected
-                            ? 'bg-[#287FC0] text-[#FFFFFF] border-[#287FC0] shadow-xs'
-                            : 'bg-[#F5FBFF] text-[#405D75] border-[#D6F0FF] hover:bg-[#EAF7FF] hover:text-[#17324D]'
-                        }`}
-                      >
-                        {isToday ? `Today (${dStr.slice(5)})` : dStr.slice(5)}{' '}
-                        {existing
-                          ? existing.result === 'success'
-                            ? '· Goal Met'
-                            : '· Setback'
-                          : '· Unlogged'}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Feedback Banner */}
-              {checkinFeedback && (
-                <div
-                  role="status"
-                  data-testid="checkin-feedback-banner"
-                  className={`p-4 rounded-2xl border text-xs font-medium leading-relaxed ${
-                    checkinFeedback.type === 'success'
-                      ? 'bg-[#EAF7FF] border-[#78C6FF] text-[#167A70]'
-                      : checkinFeedback.type === 'conflict'
-                        ? 'bg-[#EAF7FF] border-[#9DD7FF] text-[#17324D]'
-                        : 'bg-[#FFF5F5] border-[#FCA5A5] text-[#991B1B]'
-                  }`}
-                >
-                  {checkinFeedback.message}
-                </div>
-              )}
-
-              {/* Check-in State for Active Date */}
-              {challenge.status === 'completed' ? (
-                <div className="p-4 bg-[#EAF7FF] border border-[#78C6FF] rounded-2xl space-y-2">
-                  <div className="typo-label text-[#167A70] font-semibold">
-                    Challenge Completed · 0 Units Remaining
-                  </div>
-                  <p className="typo-body">
-                    You carved all 66 units of this mountain down to a peaceful
-                    alpine valley. Completed challenges are locked from ordinary
-                    daily check-ins.
-                  </p>
-                </div>
-              ) : checkinForActiveDate ? (
-                <div
-                  data-testid="today-checkin-complete-card"
-                  className="p-4 bg-[#F5FBFF] border border-[#D6F0FF] rounded-2xl space-y-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="typo-label">
-                      Confirmed Record for {activeDate}
-                    </span>
-                    <span
-                      className={`text-xs font-heading font-semibold ${
-                        checkinForActiveDate.result === 'success'
-                          ? 'text-[#167A70]'
-                          : 'text-[#58738A]'
-                      }`}
-                    >
-                      {checkinForActiveDate.result === 'success'
-                        ? 'I stayed on track (-1 Unit)'
-                        : 'Setback Logged (+1 Unit)'}
-                    </span>
-                  </div>
-
-                  {/* Display stored journal reflection note */}
-                  <div
-                    data-testid="saved-journal-note-display"
-                    className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#D6F0FF] space-y-2 text-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="typo-label">Daily Reflection Journal</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingNoteText(checkinForActiveDate.note || '');
-                          setIsEditingExistingNote((prev) => !prev);
-                        }}
-                        className="text-[#287FC0] hover:text-[#17324D] font-semibold underline underline-offset-4 cursor-pointer"
-                      >
-                        {isEditingExistingNote
-                          ? 'Cancel'
-                          : checkinForActiveDate.note
-                            ? 'Edit Note'
-                            : '+ Add Journal Note'}
-                      </button>
-                    </div>
-                    {isEditingExistingNote ? (
-                      <form
-                        onSubmit={(e) =>
-                          handleSaveExistingJournalNote(
-                            e,
-                            checkinForActiveDate.id,
-                          )
-                        }
-                        className="space-y-2"
-                      >
-                        <textarea
-                          rows={2}
-                          maxLength={280}
-                          value={editingNoteText}
-                          onChange={(e) => setEditingNoteText(e.target.value)}
-                          placeholder="Write your reflection for this check-in..."
-                          aria-label="Edit reflection journal note"
-                          className="w-full min-h-[64px] p-3 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D]"
-                        />
-                        <div className="flex items-center justify-between">
-                          <span className="typo-label font-stats">
-                            {editingNoteText.length}/280
-                          </span>
-                          <button
-                            type="submit"
-                            disabled={savingExistingNote}
-                            className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
-                          >
-                            {savingExistingNote ? 'Saving...' : 'Save Note'}
-                          </button>
-                        </div>
-                      </form>
-                    ) : checkinForActiveDate.note ? (
-                      <p className="text-[#17324D] leading-relaxed">
-                        “{checkinForActiveDate.note}”
-                      </p>
-                    ) : (
-                      <p className="text-[#58738A] italic">
-                        No reflection note added for this date yet.
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPendingAction(checkinForActiveDate.result)
-                      }
-                      className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-surface cursor-pointer"
-                    >
-                      Test Duplicate Check-in Protection
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowCorrectionForm((prev) => !prev)}
-                      className="min-h-[48px] px-4 py-2 text-xs font-semibold text-[#287FC0] hover:text-[#17324D] bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl transition-colors cursor-pointer"
-                    >
-                      {showCorrectionForm
-                        ? 'Close Correction Form'
-                        : 'Correct Entry (Audited)'}
-                    </button>
-                  </div>
-
-                  {showCorrectionForm && (
-                    <form
-                      onSubmit={handleCorrectCheckin}
-                      className="pt-4 border-t border-[#D6F0FF] space-y-4"
-                    >
-                      <div className="text-xs text-[#405D75]">
-                        Switch{' '}
-                        <span className="font-semibold text-[#17324D]">
-                          {activeDate}
-                        </span>{' '}
-                        from{' '}
-                        <strong className="text-[#17324D]">
-                          {checkinForActiveDate.result}
-                        </strong>{' '}
-                        to{' '}
-                        <strong className="text-[#287FC0]">
-                          {checkinForActiveDate.result === 'success'
-                            ? 'relapse (+1 unit)'
-                            : 'success (-1 unit)'}
-                        </strong>{' '}
-                        and record an audit entry:
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        minLength={3}
-                        value={correctionReason}
-                        onChange={(e) => setCorrectionReason(e.target.value)}
-                        placeholder="Reason for correction (recorded in audit log)..."
-                        className="w-full min-h-[48px] px-4 py-2 bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D]"
-                      />
-                      <button
-                        type="submit"
-                        disabled={submittingCorrection}
-                        className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
-                      >
-                        {submittingCorrection
-                          ? 'Applying Audited Correction...'
-                          : 'Confirm Audited Correction'}
-                      </button>
-                    </form>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Daily Reflection Journal Input */}
-                  <div className="p-4 rounded-2xl bg-[#F5FBFF] border border-[#D6F0FF] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label
-                        htmlFor="checkin-note-input"
-                        className="text-xs font-heading font-semibold text-[#17324D]"
-                      >
-                        Daily Journal Reflection Note (Optional)
-                      </label>
-                      <span className="typo-label font-stats">
-                        {checkinNote.length}/280
-                      </span>
-                    </div>
-                    <textarea
-                      id="checkin-note-input"
-                      rows={2}
-                      maxLength={280}
-                      value={checkinNote}
-                      onChange={(e) => setCheckinNote(e.target.value)}
-                      placeholder="What helped you stay grounded today, or what did you notice?"
-                      data-testid="daily-journal-note-input"
-                      className="w-full min-h-[64px] p-3 bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D] placeholder-[#58738A] focus:outline-none focus:border-[#287FC0]"
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
-                      {JOURNAL_PROMPTS.map((promptText, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setCheckinNote(promptText)}
-                          className="min-h-[40px] text-xs text-[#287FC0] hover:text-[#17324D] bg-[#FFFFFF] hover:bg-[#EAF7FF] border border-[#D6F0FF] px-3 py-1.5 rounded-xl transition-colors cursor-pointer text-left truncate max-w-full"
-                        >
-                          + “{promptText.slice(0, 42)}…”
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Two Daily Check-in Action Cards: SUCCESS & RELAPSE */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPendingAction('success');
-                        setCheckinFeedback(null);
-                      }}
-                      className={`min-h-[96px] p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
-                        pendingAction === 'success'
-                          ? 'bg-[#EAF7FF] border-[#287FC0] ring-2 ring-[#78C6FF] shadow-sm'
-                          : 'bg-[#F5FBFF] border-[#D6F0FF] hover:bg-[#EAF7FF] hover:border-[#78C6FF]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="typo-label text-[#167A70] font-semibold">
-                          -1 Mountain Unit
-                        </span>
-                        <span className="text-xs font-semibold text-[#167A70]">
-                          ✓ Success
-                        </span>
-                      </div>
-                      <div className="typo-card-heading">
-                        I stayed on track
-                      </div>
-                      <div className="typo-label">
-                        I met my goal · Carves 1 unit off the peak
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPendingAction('relapse');
-                        setCheckinFeedback(null);
-                      }}
-                      className={`min-h-[96px] p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
-                        pendingAction === 'relapse'
-                          ? 'bg-[#EAF7FF] border-[#58738A] ring-2 ring-[#9DD7FF] shadow-sm'
-                          : 'bg-[#F5FBFF] border-[#D6F0FF] hover:bg-[#EAF7FF] hover:border-[#9DD7FF]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="typo-label text-[#58738A] font-semibold">
-                          +1 Mountain Unit
-                        </span>
-                        <span className="text-xs font-semibold text-[#58738A]">
-                          + Setback
-                        </span>
-                      </div>
-                      <div className="typo-card-heading">
-                        I had a setback
-                      </div>
-                      <div className="typo-label">
-                        Supportive log · Preserves all past successes
-                      </div>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Explicit Confirmation Step Before Applying Check-in */}
-              {pendingAction && (
-                <div
-                  role="region"
-                  aria-label="Confirm Daily Check-in"
-                  className="p-4 rounded-2xl bg-[#EAF7FF] border border-[#78C6FF] space-y-4 transition-all"
-                >
-                  <div className="text-sm font-heading font-semibold text-[#17324D]">
-                    Confirm Check-in for {activeDate}:
-                  </div>
-                  <p className="text-xs text-[#405D75] leading-relaxed">
-                    {pendingAction === 'success' ? (
-                      <>
-                        Confirming <strong className="text-[#17324D]">“I stayed on track”</strong> will remove{' '}
-                        <strong className="text-[#167A70]">1 unit</strong>{' '}
-                        (from {challenge.remainingUnits} to{' '}
-                        {Math.max(0, challenge.remainingUnits - 1)} units) and
-                        increase your successful days to{' '}
-                        {challenge.successfulDays + 1}.
-                      </>
-                    ) : (
-                      <>
-                        Confirming <strong className="text-[#17324D]">“I had a setback”</strong> will add{' '}
-                        <strong className="text-[#17324D]">1 unit</strong> (from{' '}
-                        {challenge.remainingUnits} to{' '}
-                        {challenge.remainingUnits + 1} units). Your{' '}
-                        {challenge.successfulDays} historical successful day(s)
-                        remain permanently preserved.
-                      </>
-                    )}
-                  </p>
-                  {checkinNote.trim() && (
-                    <div className="text-xs text-[#17324D] bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl p-2">
-                      Journal Reflection: “{checkinNote.trim()}”
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPendingAction(null)}
-                      className="min-h-[48px] px-4 py-2 text-xs font-semibold text-[#17324D] bg-[#FFFFFF] hover:bg-[#BCE7FF] border border-[#D6F0FF] rounded-xl cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      disabled={submittingCheckin}
-                      onClick={handleConfirmCheckin}
-                      data-testid="confirm-checkin-button"
-                      className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
-                    >
-                      {submittingCheckin
-                        ? 'Saving to Database...'
-                        : pendingAction === 'success'
-                          ? 'Confirm Goal Met (-1 Unit)'
-                          : 'Confirm Setback (+1 Unit)'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Recent Journey Activity Summary with Journal Notes */}
-            <div className="pt-4 border-t border-[#D6F0FF] space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="typo-label text-[#17324D] font-semibold">
-                  Recent Journey & Journal Log
-                </span>
+        {/* 5. Secondary Information Sections (Expandable on Mobile 4-col, Multi-Column on Tablet 8-col & Desktop 12-col) */}
+        <div className="mtn-col-half order-4">
+          <ExpandableSection
+            title="Recent Journey & Journal Log"
+            subtitle="Last 5 local calendar dates and reflection entries"
+            badgeText={`${checkins.length} logged`}
+            defaultOpenMobile={false}
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-end">
                 <Link
                   to={`/history/${challenge.id}`}
                   className="text-xs font-semibold text-[#287FC0] hover:text-[#17324D] underline underline-offset-4"
                 >
-                  Open Calendar & Journal View
+                  Open Full Calendar & Journal View →
                 </Link>
               </div>
-
               <div className="space-y-2">
                 {windowDates.map((dStr) => {
                   const item = checkins.find((c) => c.localDate === dStr);
@@ -1077,84 +1073,71 @@ export const DashboardPage: React.FC = () => {
                 })}
               </div>
             </div>
-          </div>
-        </section>
+          </ExpandableSection>
+        </div>
 
-        {/* Daily Check-in Reminder & Browser Push Notification Panel */}
-        <NotificationSettingsPanel compact />
+        <div className="mtn-col-half order-5">
+          <ExpandableSection
+            title="Cumulative Effort Milestones"
+            subtitle="Milestones measure cumulative successful check-ins (7, 14, 30, 45, 66 days) and are never revoked after a setback."
+            badgeText={`${achievements.length} / ${ACHIEVEMENT_MILESTONES.length} Unlocked`}
+            ariaLabel="Challenge Milestones"
+            defaultOpenMobile={false}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {ACHIEVEMENT_MILESTONES.map((m) => {
+                const unlocked = achievements.find(
+                  (a) => a.achievementType === m.type,
+                );
+                const isReached =
+                  Boolean(unlocked) ||
+                  (m.requiredSuccessfulDays !== undefined &&
+                    challenge.successfulDays >= m.requiredSuccessfulDays) ||
+                  (m.requiresCompletion && challenge.remainingUnits === 0);
 
-        {/* Non-Punitive Milestones Strip */}
-        <section
-          aria-label="Challenge Milestones"
-          className="mtn-card p-4 sm:p-6 space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="space-y-2">
-              <h2 className="typo-section-heading">
-                Cumulative Effort Milestones
-              </h2>
-              <p className="typo-label">
-                Milestones measure cumulative successful check-ins (7, 14, 30,
-                45, 66 days) and are never revoked after a setback.
-              </p>
-            </div>
-            <div className="text-xs font-stats font-semibold text-[#287FC0]">
-              {achievements.length} / {ACHIEVEMENT_MILESTONES.length} Unlocked
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {ACHIEVEMENT_MILESTONES.map((m) => {
-              const unlocked = achievements.find(
-                (a) => a.achievementType === m.type,
-              );
-              const isReached =
-                Boolean(unlocked) ||
-                (m.requiredSuccessfulDays !== undefined &&
-                  challenge.successfulDays >= m.requiredSuccessfulDays) ||
-                (m.requiresCompletion && challenge.remainingUnits === 0);
-
-              return (
-                <div
-                  key={m.type}
-                  className={`p-4 rounded-2xl border space-y-2 ${
-                    isReached
-                      ? 'bg-[#EAF7FF] border-[#78C6FF]'
-                      : 'bg-[#F5FBFF] border-[#D6F0FF]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-xs font-heading font-semibold">
-                    <span
-                      className={
-                        isReached ? 'text-[#167A70]' : 'text-[#829BAD]'
-                      }
-                    >
-                      {isReached ? 'Unlocked' : 'Locked'}
-                    </span>
-                    {m.requiredSuccessfulDays && (
-                      <span className="text-[#58738A] font-stats">
-                        {Math.min(
-                          challenge.successfulDays,
-                          m.requiredSuccessfulDays,
-                        )}{' '}
-                        / {m.requiredSuccessfulDays} days
+                return (
+                  <div
+                    key={m.type}
+                    className={`p-4 rounded-2xl border space-y-2 ${
+                      isReached
+                        ? 'bg-[#EAF7FF] border-[#78C6FF]'
+                        : 'bg-[#F5FBFF] border-[#D6F0FF]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-heading font-semibold">
+                      <span
+                        className={
+                          isReached ? 'text-[#167A70]' : 'text-[#829BAD]'
+                        }
+                      >
+                        {isReached ? 'Unlocked' : 'Locked'}
                       </span>
-                    )}
+                      {m.requiredSuccessfulDays && (
+                        <span className="text-[#58738A] font-stats">
+                          {Math.min(
+                            challenge.successfulDays,
+                            m.requiredSuccessfulDays,
+                          )}{' '}
+                          / {m.requiredSuccessfulDays} days
+                        </span>
+                      )}
+                    </div>
+                    <div className="typo-card-heading">{m.title}</div>
+                    <p className="typo-label text-[#405D75]">
+                      {m.measurementRule}
+                    </p>
                   </div>
-                  <div className="typo-card-heading">
-                    {m.title}
-                  </div>
-                  <p className="typo-label text-[#405D75]">
-                    {m.measurementRule}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </main>
+                );
+              })}
+            </div>
+          </ExpandableSection>
+        </div>
 
-      <SiteFooter />
-    </div>
+        {/* 6. Daily Check-in Reminder & Browser Push Notification Panel */}
+        <div className="mtn-col-full order-6">
+          <NotificationSettingsPanel compact />
+        </div>
+      </div>
+    </ResponsivePageShell>
   );
 };

@@ -40,12 +40,37 @@
     --color-hover-bg: #BCE7FF;
     --color-focus-ring: #287FC0;
 
-    /* Rule 1: Strict 3-Step Mobile Spacing Scale (8px, 16px, 24px) */
+    /* Rule 1: Strict 3-Step Spacing Scale (8px, 16px, 24px) */
     --space-sm: 8px;
     --space-md: 16px;
     --space-lg: 24px;
     --touch-target-min: 48px;
+
+    /* Content-Driven Grid Defaults (Mobile: 4 columns, 16px margins, 16px gutters) */
+    --mtn-grid-cols: 4;
+    --mtn-grid-gutter: 16px;
+    --mtn-page-margin: 16px;
     color-scheme: light;
+  }
+
+  /* Content-Driven Breakpoint 1 (680px / 42.5rem):
+     Where single-column mobile cards become overly wide and 2-column compositions + Side-Rail fit comfortably */
+  @media (min-width: 42.5rem) {
+    :root {
+      --mtn-grid-cols: 8;
+      --mtn-grid-gutter: 16px;
+      --mtn-page-margin: 24px;
+    }
+  }
+
+  /* Content-Driven Breakpoint 2 (1120px / 70rem):
+     Where full 260px sidebar + 12-column central 3D mountain + supporting panels fit with balanced whitespace */
+  @media (min-width: 70rem) {
+    :root {
+      --mtn-grid-cols: 12;
+      --mtn-grid-gutter: 24px;
+      --mtn-page-margin: 24px;
+    }
   }
 
   /* ==========================================================================
@@ -120,6 +145,7 @@
     font-family: var(--font-body);
     color: var(--color-body-text);
     line-height: 1.65;
+    max-width: 68ch;
   }
 
   button {
@@ -166,6 +192,194 @@
 }
 
 /* ==========================================================================
+   Content-Driven Responsive Shell & 4 / 8 / 12 Column Grid System
+   ========================================================================== */
+.mtn-shell-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  width: 100%;
+  background-color: #F5FBFF;
+}
+
+@media (min-width: 42.5rem) {
+  .mtn-shell-layout--authenticated {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
+
+/* Navigation Visibility across the 3 Content-Driven Tiers */
+.mtn-nav-mobile-only {
+  display: block;
+}
+.mtn-nav-tablet-rail {
+  display: none;
+}
+.mtn-nav-desktop-sidebar {
+  display: none;
+}
+
+@media (min-width: 42.5rem) and (max-width: 69.99rem) {
+  .mtn-nav-mobile-only {
+    display: none !important;
+  }
+  .mtn-nav-tablet-rail {
+    display: flex !important;
+  }
+  .mtn-nav-desktop-sidebar {
+    display: none !important;
+  }
+}
+
+@media (min-width: 70rem) {
+  .mtn-nav-mobile-only {
+    display: none !important;
+  }
+  .mtn-nav-tablet-rail {
+    display: none !important;
+  }
+  .mtn-nav-desktop-sidebar {
+    display: flex !important;
+  }
+}
+
+/* Main Content Container with Constrained Max Width & Container Queries */
+.mtn-main-canvas {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--mtn-page-margin);
+  padding-block: 16px;
+  container-type: inline-size;
+  container-name: maincanvas;
+}
+
+@media (min-width: 42.5rem) {
+  .mtn-main-canvas {
+    padding-block: 24px;
+  }
+}
+
+/* The 4 / 8 / 12 Column Content-Driven Grid */
+.mtn-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--mtn-grid-cols), minmax(0, 1fr));
+  gap: var(--mtn-grid-gutter);
+  align-items: start;
+}
+
+/* Full-width span across 4 (mobile), 8 (tablet), or 12 (desktop) columns */
+.mtn-col-full {
+  grid-column: 1 / -1;
+}
+
+/* Stat card spans: 2 of 4 on mobile (2x2 compact group), 2 of 8 on tablet (4 across), 3 of 12 on desktop (4 across) */
+.mtn-col-stat {
+  grid-column: span 2 / span 2;
+}
+@media (min-width: 42.5rem) {
+  .mtn-col-stat {
+    grid-column: span 2 / span 2;
+  }
+}
+@media (min-width: 70rem) {
+  .mtn-col-stat {
+    grid-column: span 3 / span 3;
+  }
+}
+
+/* Primary 3D Mountain Focus Region:
+   4 of 4 on mobile (full width centerpiece)
+   5 of 8 on tablet (beside check-in / details)
+   7 of 12 on desktop (prominent central region) */
+.mtn-col-mountain {
+  grid-column: span 4 / span 4;
+}
+@media (min-width: 42.5rem) {
+  .mtn-col-mountain {
+    grid-column: span 8 / span 8;
+  }
+}
+@media (min-width: 56rem) and (max-width: 69.99rem) {
+  .mtn-col-mountain {
+    grid-column: span 5 / span 5;
+  }
+}
+@media (min-width: 70rem) {
+  .mtn-col-mountain {
+    grid-column: span 7 / span 7;
+  }
+}
+
+/* Supporting Check-In / Action Panel beside or below Mountain:
+   4 of 4 on mobile
+   3 of 8 on wider tablet (or 8 of 8 on narrow tablet portrait)
+   5 of 12 on desktop */
+.mtn-col-checkin {
+  grid-column: span 4 / span 4;
+}
+@media (min-width: 42.5rem) {
+  .mtn-col-checkin {
+    grid-column: span 8 / span 8;
+  }
+}
+@media (min-width: 56rem) and (max-width: 69.99rem) {
+  .mtn-col-checkin {
+    grid-column: span 3 / span 3;
+  }
+}
+@media (min-width: 70rem) {
+  .mtn-col-checkin {
+    grid-column: span 5 / span 5;
+  }
+}
+
+/* Balanced Half Columns (4 on mobile, 4 of 8 on tablet, 6 of 12 on desktop) */
+.mtn-col-half {
+  grid-column: span 4 / span 4;
+}
+@media (min-width: 42.5rem) {
+  .mtn-col-half {
+    grid-column: span 4 / span 4;
+  }
+}
+@media (min-width: 70rem) {
+  .mtn-col-half {
+    grid-column: span 6 / span 6;
+  }
+}
+
+/* Master-Detail Split for My Mountains (List + Selected Mountain Details):
+   4 of 4 on mobile (stacked)
+   3 + 5 on 8-column tablet (side-by-side)
+   5 + 7 on 12-column desktop (side-by-side) */
+.mtn-col-list {
+  grid-column: span 4 / span 4;
+}
+.mtn-col-detail {
+  grid-column: span 4 / span 4;
+}
+@media (min-width: 42.5rem) {
+  .mtn-col-list {
+    grid-column: span 3 / span 3;
+  }
+  .mtn-col-detail {
+    grid-column: span 5 / span 5;
+  }
+}
+@media (min-width: 70rem) {
+  .mtn-col-list {
+    grid-column: span 5 / span 5;
+  }
+  .mtn-col-detail {
+    grid-column: span 7 / span 7;
+  }
+}
+
+/* ==========================================================================
    Semantic Typography & Design System Utilities
    ========================================================================== */
 .font-heading {
@@ -185,7 +399,7 @@
 .typo-hero {
   font-family: var(--font-heading);
   font-weight: 800;
-  font-size: clamp(2.75rem, 5vw, 4rem);
+  font-size: clamp(2.5rem, 4.8vw, 4rem);
   line-height: 1.1;
   letter-spacing: -0.028em;
   color: #17324D;
@@ -195,7 +409,7 @@
 .typo-page-heading {
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: clamp(1.75rem, 2.5vw, 2rem);
+  font-size: clamp(1.65rem, 2.4vw, 2rem);
   line-height: 1.22;
   letter-spacing: -0.02em;
   color: #17324D;
@@ -229,6 +443,7 @@
   line-height: 1.65;
   letter-spacing: 0.005em;
   color: #405D75;
+  max-width: 65ch;
 }
 
 /* Buttons: 600 weight, 14–16px */
@@ -254,7 +469,7 @@
 .typo-stat {
   font-family: var(--font-stats);
   font-weight: 800;
-  font-size: clamp(2.25rem, 3.2vw, 3rem);
+  font-size: clamp(2.15rem, 3vw, 2.85rem);
   line-height: 1.08;
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;

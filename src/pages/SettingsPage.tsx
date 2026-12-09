@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
-import { TopNav } from '../components/layout/TopNav.tsx';
-import { SiteFooter } from '../components/layout/SiteFooter.tsx';
+import { ResponsivePageShell } from '../components/layout/ResponsiveLayout.tsx';
 import { NotificationSettingsPanel } from '../components/notifications/NotificationSettingsPanel.tsx';
 import { ConfirmModal } from '../components/shared/ConfirmModal.tsx';
 import { CopyButton } from '../components/shared/CopyButton.tsx';
@@ -99,14 +98,9 @@ export const SettingsPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#F5FBFF] text-[#17324D] flex flex-col">
-      <TopNav />
-
-      <main
-        id="main-content"
-        className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <ResponsivePageShell>
+      <div className="mtn-grid items-start" data-testid="settings-responsive-grid">
+        <header className="mtn-col-full flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-[#D6F0FF]">
           <div className="space-y-2">
             <div className="typo-label text-[#287FC0]">
               Account Preferences, Push Notifications & Data Privacy
@@ -114,7 +108,7 @@ export const SettingsPage: React.FC = () => {
             <h1 className="typo-page-heading">
               Climber Profile & Notification Settings
             </h1>
-            <p className="typo-body text-[#405D75]">
+            <p className="typo-body mtn-prose text-[#405D75]">
               Configure your timezone boundary, supportive browser push
               notifications, and account data controls.
             </p>
@@ -136,16 +130,18 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
           )}
+        </header>
+
+        {/* Left Column on Tablet/Desktop: Dedicated Browser Push & Notification Settings Panel */}
+        <div className="mtn-col-half">
+          <NotificationSettingsPanel />
         </div>
 
-        {/* Dedicated Browser Push & Notification Settings Panel */}
-        <NotificationSettingsPanel />
-
-        {/* Profile Identity & Timezone Form */}
+        {/* Right Column on Tablet/Desktop: Profile Identity & Timezone Form */}
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className="mtn-card p-4 sm:p-6 space-y-6"
+          className="mtn-col-half mtn-card p-4 min-[1120px]:p-6 space-y-6"
         >
           <UtmHiddenFields />
 
@@ -170,7 +166,7 @@ export const SettingsPage: React.FC = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <label
                 htmlFor="settings-display-name"
@@ -253,17 +249,17 @@ export const SettingsPage: React.FC = () => {
         </form>
 
         {/* Privacy, Safety Disclaimer & Account Data Deletion */}
-        <section className="mtn-card p-4 sm:p-6 space-y-4">
+        <section className="mtn-col-full mtn-card p-4 min-[1120px]:p-6 space-y-4">
           <h2 className="typo-section-heading">
             Privacy, Data Ownership & Self-Tracking Notice
           </h2>
-          <p className="typo-body text-[#405D75]">
+          <p className="typo-body mtn-prose text-[#405D75]">
             <strong className="text-[#17324D]">Private by default:</strong> Your
             habits, challenges, daily journal reflections, and check-ins are
             strictly scoped to your account ID (`user_id`) and never appear in
             public URLs, social feeds, or leaderboards.
           </p>
-          <p className="typo-body text-[#405D75]">
+          <p className="typo-body mtn-prose text-[#405D75]">
             <strong className="text-[#17324D]">Self-tracking disclaimer:</strong>{' '}
             MOUNTAIN 66 is a personal motivational self-tracking tool. The
             66-unit framework is not medical, psychological, diagnostic, or
@@ -291,7 +287,7 @@ export const SettingsPage: React.FC = () => {
             </button>
           </div>
         </section>
-      </main>
+      </div>
 
       <ConfirmModal
         isOpen={confirmSignOutOpen}
@@ -312,8 +308,6 @@ export const SettingsPage: React.FC = () => {
         onConfirm={handleDeleteAccountData}
         onCancel={() => setConfirmDeleteOpen(false)}
       />
-
-      <SiteFooter />
-    </div>
+    </ResponsivePageShell>
   );
 };
