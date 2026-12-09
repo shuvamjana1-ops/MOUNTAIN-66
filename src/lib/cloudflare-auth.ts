@@ -1,4 +1,4 @@
-import appletFirebaseConfig from '../../firebase-applet-config.json';
+const DEFAULT_FIREBASE_PROJECT_ID = 'peerless-dispatcher-tpd8p';
 
 export interface HyperdriveBinding {
   connectionString: string;
@@ -79,7 +79,7 @@ export function getFirebaseProjectId(env?: CloudflareEnv): string {
   if (nodeProjectId && nodeProjectId.trim()) {
     return nodeProjectId.trim();
   }
-  return appletFirebaseConfig.projectId;
+  return DEFAULT_FIREBASE_PROJECT_ID;
 }
 
 function bytesToHex(bytes: Uint8Array): string {

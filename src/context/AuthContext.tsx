@@ -143,6 +143,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [getBearerToken]);
 
   useEffect(() => {
+    if (!auth) {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('autostart') === '1' && !inMemoryDemoToken) {
+          requestSignedDemoToken().catch((err) => console.error(err));
+        }
+      }
+      setAuthReady(true);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (user) {
@@ -190,6 +201,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
+    if (!auth) {
+      const msg =
+        'Google Sign-In requires VITE_FIREBASE_API_KEY in deployment environment variables, or use the Demo Sandbox.';
+      setAuthError(msg);
+      throw new Error(msg);
+    }
     try {
       await signInWithPopup(auth, googleAuthProvider);
     } catch (error: unknown) {
@@ -212,7 +229,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     inMemoryDemoToken = null;
     setDemoBearerToken(null);
     setProfile(null);
-    if (firebaseUser) {
+    if (firebaseUser && auth) {
       await firebaseSignOut(auth);
     }
   }, [firebaseUser]);

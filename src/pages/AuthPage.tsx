@@ -74,6 +74,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
 
     setSubmitting(true);
     try {
+      if (!auth) {
+        throw new Error('Firebase Auth is not configured.');
+      }
       if (mode === 'login') {
         await signInWithEmailAndPassword(auth, trimmedEmail, password);
       } else {
