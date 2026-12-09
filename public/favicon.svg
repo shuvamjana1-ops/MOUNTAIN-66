@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="MOUNTAIN 66 Alpine Peak Icon">
+  <rect width="64" height="64" rx="14" fill="#090E16"/>
+  <path d="M8 50 L26 16 L36 32 L44 20 L56 50 Z" fill="#10B981" opacity="0.22"/>
+  <path d="M10 50 L27 16 L37 33 L45 21 L55 50" fill="none" stroke="#10B981" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 26 L27 16 L32 26 L29 24 L27 27 L25 24 Z" fill="#ECFDF5"/>
+  <circle cx="45" cy="14" r="3" fill="#F59E0B"/>
+</svg>

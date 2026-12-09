@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
 import { TopNav } from '../components/layout/TopNav.tsx';
+import { SiteFooter } from '../components/layout/SiteFooter.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import {
   CreateChallengeInput,
@@ -12,19 +13,25 @@ import {
   COMMON_TIMEZONES,
   getBrowserTimezone,
 } from '../lib/dates/timezone.ts';
+import { UtmHiddenFields } from '../lib/utm.ts';
 import { ChallengeRecord } from '../types/mountain.ts';
 
 export const OnboardingPage: React.FC = () => {
   const { apiFetch, profile } = useAuth();
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [createdSuccessMsg, setCreatedSuccessMsg] = useState<string | null>(
+    null,
+  );
 
-  const suggestedTimezone = profile?.timezone || getBrowserTimezone('Asia/Kolkata');
+  const suggestedTimezone =
+    profile?.timezone || getBrowserTimezone('Asia/Kolkata');
 
   const {
     register,
     handleSubmit,
     watch,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<CreateChallengeInput>({
     resolver: zodResolver(createChallengeSchema),
@@ -43,11 +50,16 @@ export const OnboardingPage: React.FC = () => {
 
   const onSubmit = async (values: CreateChallengeInput) => {
     setServerError(null);
+    setCreatedSuccessMsg(null);
     try {
       await apiFetch<{ challenge: ChallengeRecord }>('/api/challenges', {
         method: 'POST',
         body: JSON.stringify(values),
       });
+      setCreatedSuccessMsg(
+        '66-Unit Mountain created! Next step: open your dashboard to inspect your 3D peak and log your first check-in.',
+      );
+      reset();
       navigate('/dashboard');
     } catch (error: unknown) {
       setServerError(
@@ -66,7 +78,10 @@ export const OnboardingPage: React.FC = () => {
     <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
       <TopNav />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-10">
+      <main
+        id="main-content"
+        className="flex-1 max-w-4xl w-full mx-auto px-6 py-10"
+      >
         <div className="mb-8">
           <div className="text-xs font-mono text-emerald-400">
             Challenge Onboarding · 66 Initial Mountain Units
@@ -119,12 +134,26 @@ export const OnboardingPage: React.FC = () => {
           noValidate
           className="bg-[#0D1520] border border-slate-800 rounded-xl p-6 sm:p-8 space-y-6"
         >
+          <UtmHiddenFields />
+
           {serverError && (
             <div
               role="alert"
               className="p-3.5 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200"
             >
+              <strong className="font-semibold block mb-0.5">
+                Unable to Create Challenge:
+              </strong>
               {serverError}
+            </div>
+          )}
+
+          {createdSuccessMsg && (
+            <div
+              role="status"
+              className="p-3.5 rounded-lg bg-emerald-950/60 border border-emerald-700 text-xs text-emerald-200"
+            >
+              {createdSuccessMsg}
             </div>
           )}
 
@@ -138,12 +167,18 @@ export const OnboardingPage: React.FC = () => {
             <input
               id="habit-name"
               type="text"
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'habit-name-error' : undefined}
               placeholder="e.g., No Late-Night Sugar, Mindful Screen Sunset, Daily 30m Walk"
               {...register('name')}
-              className="mt-2 w-full px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+              className="mt-2 w-full min-h-[44px] px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
             />
             {errors.name && (
-              <p role="alert" className="text-xs text-red-400 mt-1.5">
+              <p
+                id="habit-name-error"
+                role="alert"
+                className="text-xs text-red-400 mt-1.5"
+              >
                 {errors.name.message}
               </p>
             )}
@@ -163,12 +198,20 @@ export const OnboardingPage: React.FC = () => {
             <textarea
               id="success-criteria"
               rows={2}
+              aria-invalid={Boolean(errors.successCriteria)}
+              aria-describedby={
+                errors.successCriteria ? 'success-criteria-error' : undefined
+              }
               placeholder="e.g., No refined sweets after dinner and kitchen closed by 9:00 PM."
               {...register('successCriteria')}
               className="mt-2 w-full px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
             />
             {errors.successCriteria && (
-              <p role="alert" className="text-xs text-red-400 mt-1.5">
+              <p
+                id="success-criteria-error"
+                role="alert"
+                className="text-xs text-red-400 mt-1.5"
+              >
                 {errors.successCriteria.message}
               </p>
             )}
@@ -184,12 +227,20 @@ export const OnboardingPage: React.FC = () => {
             <input
               id="habit-description"
               type="text"
+              aria-invalid={Boolean(errors.description)}
+              aria-describedby={
+                errors.description ? 'habit-description-error' : undefined
+              }
               placeholder="Why this mountain matters to you right now..."
               {...register('description')}
-              className="mt-2 w-full px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+              className="mt-2 w-full min-h-[44px] px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
             />
             {errors.description && (
-              <p role="alert" className="text-xs text-red-400 mt-1.5">
+              <p
+                id="habit-description-error"
+                role="alert"
+                className="text-xs text-red-400 mt-1.5"
+              >
                 {errors.description.message}
               </p>
             )}
@@ -208,8 +259,12 @@ export const OnboardingPage: React.FC = () => {
               </p>
               <select
                 id="challenge-timezone"
+                aria-invalid={Boolean(errors.timezone)}
+                aria-describedby={
+                  errors.timezone ? 'challenge-timezone-error' : undefined
+                }
                 {...register('timezone')}
-                className="mt-2 w-full px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-400"
+                className="mt-2 w-full min-h-[44px] px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-400"
               >
                 {timezoneOptions.map((tz) => (
                   <option key={tz} value={tz}>
@@ -218,7 +273,11 @@ export const OnboardingPage: React.FC = () => {
                 ))}
               </select>
               {errors.timezone && (
-                <p role="alert" className="text-xs text-red-400 mt-1.5">
+                <p
+                  id="challenge-timezone-error"
+                  role="alert"
+                  className="text-xs text-red-400 mt-1.5"
+                >
                   {errors.timezone.message}
                 </p>
               )}
@@ -246,7 +305,7 @@ export const OnboardingPage: React.FC = () => {
                     type="time"
                     aria-label="Reminder time"
                     {...register('reminderTime')}
-                    className="px-2.5 py-1.5 bg-[#090E16] border border-slate-700 rounded-lg text-xs text-white font-mono"
+                    className="min-h-[40px] px-2.5 py-1.5 bg-[#090E16] border border-slate-700 rounded-lg text-xs text-white font-mono"
                   />
                 )}
               </div>
@@ -263,23 +322,33 @@ export const OnboardingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="px-4 py-2.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-5 py-2.5 text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer"
               >
-                {isSubmitting
-                  ? 'Generating 66-Unit Mountain...'
-                  : 'Create 66-Unit Mountain'}
+                {isSubmitting && (
+                  <span
+                    aria-hidden="true"
+                    className="w-4 h-4 rounded-full border-2 border-slate-950 border-t-transparent animate-spin"
+                  />
+                )}
+                <span>
+                  {isSubmitting
+                    ? 'Generating 66-Unit Mountain...'
+                    : 'Create 66-Unit Mountain'}
+                </span>
               </button>
             </div>
           </div>
         </form>
       </main>
+
+      <SiteFooter />
     </div>
   );
 };

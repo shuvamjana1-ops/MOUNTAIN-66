@@ -1,11 +1,9 @@
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import appletFirebaseConfig from '../../firebase-applet-config.json';
 
-const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
-
-if (!projectId) {
-  throw new Error('FIREBASE_PROJECT_ID must be set for the API server.');
-}
+const projectId =
+  process.env.FIREBASE_PROJECT_ID?.trim() || appletFirebaseConfig.projectId;
 
 if (!getApps().length) {
   initializeApp({ projectId });

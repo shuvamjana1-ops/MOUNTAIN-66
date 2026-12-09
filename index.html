@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <script>
       (function () {
+        // Guard against browser extension scripts overwriting getter-only window.fetch
         try {
           var currentFetch = window.fetch ? window.fetch.bind(window) : undefined;
           var desc =
@@ -45,16 +46,96 @@
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MOUNTAIN 66 — Interactive 3D Habit Journey</title>
-    <meta name="description" content="Interactive 3D habit-improvement journey where each successful day carves down a 66-unit procedural mountain." />
-    <meta property="og:title" content="MOUNTAIN 66 — Interactive 3D Habit Journey" />
-    <meta property="og:description" content="Interactive 3D habit-improvement journey where each successful day carves down a 66-unit procedural mountain." />
+    <title>3D Habit Improvement Journey | MOUNTAIN 66</title>
+    <meta
+      name="description"
+      content="Carve down a 66-unit procedural 3D mountain with daily habit check-ins, reflection journaling, and supportive reminders on MOUNTAIN 66."
+    />
+    <!-- TODO: Replace canonical domain below with your final production domain (e.g., https://mountain66.app) -->
+    <link rel="canonical" href="https://mountain-66.pages.dev/" id="canonical-link" />
+
+    <!-- Favicons (SVG, ICO, PNG, Apple Touch Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon.svg" />
+
+    <!-- Open Graph & Twitter Card Metadata -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MOUNTAIN 66" />
+    <meta property="og:title" content="3D Habit Improvement Journey | MOUNTAIN 66" />
+    <meta
+      property="og:description"
+      content="Carve down a 66-unit procedural 3D mountain with daily habit check-ins, reflection journaling, and supportive reminders on MOUNTAIN 66."
+    />
+    <meta property="og:url" content="https://mountain-66.pages.dev/" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="3D Habit Improvement Journey | MOUNTAIN 66" />
+    <meta
+      name="twitter:description"
+      content="Carve down a 66-unit procedural 3D mountain with daily habit check-ins, reflection journaling, and supportive reminders on MOUNTAIN 66."
+    />
+
+    <!-- Schema.org Structured Data (WebApplication & FAQPage) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "MOUNTAIN 66",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "All",
+            "description": "Carve down a 66-unit procedural 3D mountain with daily habit check-ins, reflection journaling, and supportive reminders.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How does the 66-unit mountain mechanic work?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every challenge begins at 66 mountain units. Each confirmed successful daily check-in removes 1 unit (never below 0) and lowers the 3D terrain elevation. Reaching 0 units carves the mountain into a peaceful alpine valley and completes the challenge."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens if I report a setback (relapse)?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "A reported setback adds 1 unit to your remaining mountain units and increments your setback counter, while permanently preserving all of your historical successful days and unlocked milestones."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does a missed day automatically count as a relapse?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Unlogged days are displayed honestly as 'No check-in' on your history calendar and do not alter your remaining mountain units or trigger an automatic penalty."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I submit more than one check-in per day?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Each active challenge allows at most one final check-in per local calendar date in your chosen IANA timezone, enforced at the PostgreSQL database level. If you made an accidental tap, you can use the audited Check-in Correction flow."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

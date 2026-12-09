@@ -1,22 +1,22 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import appletFirebaseConfig from '../../firebase-applet-config.json';
 
 const resolvedFirebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim(),
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim(),
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim(),
-  appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim(),
+  ...appletFirebaseConfig,
+  apiKey:
+    (import.meta.env.VITE_FIREBASE_API_KEY as string | undefined)?.trim() ||
+    appletFirebaseConfig.apiKey,
+  authDomain:
+    (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined)?.trim() ||
+    appletFirebaseConfig.authDomain,
+  projectId:
+    (import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined)?.trim() ||
+    appletFirebaseConfig.projectId,
+  appId:
+    (import.meta.env.VITE_FIREBASE_APP_ID as string | undefined)?.trim() ||
+    appletFirebaseConfig.appId,
 };
-
-const missingConfig = Object.entries(resolvedFirebaseConfig)
-  .filter(([, value]) => !value)
-  .map(([key]) => key);
-
-if (missingConfig.length > 0) {
-  throw new Error(
-    `Firebase is not configured. Set the VITE_FIREBASE_* variables (missing: ${missingConfig.join(', ')}).`,
-  );
-}
 
 const app = initializeApp(resolvedFirebaseConfig);
 export const auth = getAuth(app);

@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { TopNav } from '../components/layout/TopNav.tsx';
+import { SiteFooter } from '../components/layout/SiteFooter.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { ACHIEVEMENT_MILESTONES } from '../engine/progress-engine.ts';
 import {
@@ -108,7 +109,7 @@ export const AnalyticsPage: React.FC = () => {
     <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
       <TopNav activeChallengeId={challenge.id} />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-10 space-y-8">
+      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-6 py-10 space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-slate-800/80">
           <div>
             <div className="text-xs font-mono text-emerald-400">
@@ -322,6 +323,8 @@ export const AnalyticsPage: React.FC = () => {
           </div>
         </section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 };

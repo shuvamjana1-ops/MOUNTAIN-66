@@ -1,27 +1,75 @@
 import React, { Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { TopNav } from '../components/layout/TopNav.tsx';
+import { SiteFooter } from '../components/layout/SiteFooter.tsx';
+import { CopyButton } from '../components/shared/CopyButton.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 
 const MountainViewport3D = React.lazy(
   () => import('../components/mountain/MountainViewport3D.tsx'),
 );
 
+interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
+  {
+    id: 'faq-66-mechanic',
+    question: 'How does the 66-unit mountain mechanic work?',
+    answer:
+      'Every challenge begins at 66 mountain units. Each confirmed successful daily check-in removes 1 unit (never below 0) and visibly lowers your procedural 3D mountain terrain. Reaching 0 units carves the peak into a peaceful alpine valley and completes the challenge.',
+  },
+  {
+    id: 'faq-relapse',
+    question: 'What happens if I report a setback (relapse)?',
+    answer:
+      'A reported setback adds 1 unit to your remaining mountain units and increments your setback counter, while permanently preserving all of your historical successful days and unlocked milestones. Your past effort is never erased.',
+  },
+  {
+    id: 'faq-missed-day',
+    question: 'Does a missed day automatically count as a relapse?',
+    answer:
+      'No. Unlogged days are displayed honestly as “No check-in” on your history calendar and never alter your remaining mountain units or trigger an automatic penalty.',
+  },
+  {
+    id: 'faq-duplicate-timezone',
+    question: 'Can I submit more than one check-in per day, or fix an accidental tap?',
+    answer:
+      'Each active challenge allows at most one final check-in per local calendar date in your chosen IANA timezone, enforced at the PostgreSQL database level. If you tapped the wrong button by mistake, use the audited Check-in Correction flow on your dashboard.',
+  },
+];
+
 export const LandingPage: React.FC = () => {
   const { profile, enterDemoSandbox } = useAuth();
   const navigate = useNavigate();
   const [previewUnits, setPreviewUnits] = useState<number>(66);
+  const [launchingDemo, setLaunchingDemo] = useState(false);
+  const [openFaqIds, setOpenFaqIds] = useState<Record<string, boolean>>({
+    'faq-66-mechanic': true,
+  });
 
   const handleLaunchDemo = async () => {
-    await enterDemoSandbox();
-    navigate('/dashboard');
+    setLaunchingDemo(true);
+    try {
+      await enterDemoSandbox();
+      navigate('/dashboard');
+    } finally {
+      setLaunchingDemo(false);
+    }
+  };
+
+  const toggleFaq = (id: string) => {
+    setOpenFaqIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   return (
     <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
       <TopNav />
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         {/* Hero Split Section */}
         <section className="max-w-7xl mx-auto px-6 pt-12 pb-16 lg:pt-16 lg:pb-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
@@ -49,7 +97,7 @@ export const LandingPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate('/dashboard')}
-                      className="px-5 py-3 text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[44px] px-5 py-3 text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Open Active Mountain
                     </button>
@@ -57,14 +105,26 @@ export const LandingPage: React.FC = () => {
                     <>
                       <button
                         type="button"
+                        disabled={launchingDemo}
                         onClick={handleLaunchDemo}
-                        className="px-5 py-3 text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        data-testid="explore-demo-btn"
+                        className="min-h-[44px] px-5 py-3 text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-60 rounded-lg transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        Explore Seeded 66-Unit Demo
+                        {launchingDemo && (
+                          <span
+                            aria-hidden="true"
+                            className="w-4 h-4 rounded-full border-2 border-slate-950 border-t-transparent animate-spin"
+                          />
+                        )}
+                        <span>
+                          {launchingDemo
+                            ? 'Launching Demo...'
+                            : 'Explore Seeded 66-Unit Demo'}
+                        </span>
                       </button>
                       <Link
                         to="/signup"
-                        className="px-5 py-3 text-sm font-semibold text-slate-100 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                        className="min-h-[44px] inline-flex items-center px-5 py-3 text-sm font-semibold text-slate-100 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
                       >
                         Create Personal Account
                       </Link>
@@ -93,7 +153,7 @@ export const LandingPage: React.FC = () => {
                   · Inspect how remaining units reshape the mountain geometry
                 </div>
                 <div
-                  className="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800"
+                  className="flex flex-wrap items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800"
                   role="group"
                   aria-label="Preview Remaining Units"
                 >
@@ -107,7 +167,7 @@ export const LandingPage: React.FC = () => {
                       key={uVal}
                       type="button"
                       onClick={() => setPreviewUnits(Number(uVal))}
-                      className={`px-2.5 py-1 text-xs font-mono rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`min-h-[36px] px-2.5 py-1 text-xs font-mono rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         previewUnits === uVal
                           ? 'bg-emerald-600 text-white'
                           : 'text-slate-400 hover:text-slate-200'
@@ -257,24 +317,91 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
         </section>
+
+        {/* Task 33 & 34: Expandable Accessible FAQ Accordion & Shareable Link/Seed Copy */}
+        <section
+          id="faq"
+          aria-labelledby="faq-heading"
+          className="border-t border-slate-800/80 py-16 px-6 bg-[#090E16]"
+        >
+          <div className="max-w-5xl mx-auto space-y-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <div className="text-xs font-mono text-emerald-400">
+                  Frequently Asked Questions · 66-Unit Framework
+                </div>
+                <h2
+                  id="faq-heading"
+                  className="text-2xl sm:text-3xl font-bold text-white mt-1"
+                >
+                  How MOUNTAIN 66 Works
+                </h2>
+              </div>
+
+              {/* Task 33: Copyable Share Link & Demo Terrain Seed */}
+              <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center gap-3">
+                <div className="text-xs">
+                  <span className="text-slate-400">Demo Terrain Seed:</span>{' '}
+                  <code className="font-mono text-emerald-300">
+                    mtn66-demo-everest-ridge
+                  </code>
+                </div>
+                <CopyButton
+                  value="mtn66-demo-everest-ridge"
+                  label="Copy Seed"
+                  copiedLabel="Seed Copied!"
+                  ariaLabel="Copy demo terrain seed mtn66-demo-everest-ridge"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-3" data-testid="faq-accordion">
+              {FAQ_ITEMS.map((item) => {
+                const isOpen = Boolean(openFaqIds[item.id]);
+                const panelId = `${item.id}-panel`;
+                const btnId = `${item.id}-button`;
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-[#0D1520] border border-slate-800 rounded-xl overflow-hidden"
+                  >
+                    <h3>
+                      <button
+                        id={btnId}
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
+                        onClick={() => toggleFaq(item.id)}
+                        className="w-full min-h-[52px] px-5 py-4 text-left flex items-center justify-between gap-4 text-sm sm:text-base font-semibold text-white hover:bg-slate-800/50 transition-colors cursor-pointer"
+                      >
+                        <span>{item.question}</span>
+                        <span
+                          aria-hidden="true"
+                          className="text-emerald-400 font-mono text-xs shrink-0"
+                        >
+                          {isOpen ? '− Hide' : '+ Expand'}
+                        </span>
+                      </button>
+                    </h3>
+                    {isOpen && (
+                      <div
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={btnId}
+                        className="px-5 pb-5 pt-1 text-sm text-slate-300 leading-relaxed border-t border-slate-800/60"
+                      >
+                        {item.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
       </main>
 
-      <footer className="border-t border-slate-800/80 px-6 py-8 text-xs text-slate-400 bg-[#090E16]">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            MOUNTAIN 66 · Self-tracking habit companion. Not medical,
-            psychological, or therapeutic care.
-          </div>
-          <div className="flex items-center gap-6">
-            <Link to="/login" className="hover:text-slate-200">
-              Sign In
-            </Link>
-            <Link to="/signup" className="hover:text-slate-200">
-              Create Account
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 };

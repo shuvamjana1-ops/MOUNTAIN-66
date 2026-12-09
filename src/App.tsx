@@ -8,6 +8,8 @@ import {
   useNavigate,
 } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
+import { PageSeo } from './components/shared/PageSeo.tsx';
+import { GlobalEnhancements } from './components/layout/GlobalEnhancements.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { OnboardingPage } from './pages/OnboardingPage.tsx';
@@ -16,6 +18,8 @@ import { MountainsPage } from './pages/MountainsPage.tsx';
 import { HistoryPage } from './pages/HistoryPage.tsx';
 import { AnalyticsPage } from './pages/AnalyticsPage.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
+import { PrivacyPage } from './pages/PrivacyPage.tsx';
+import { NotFoundPage } from './pages/NotFoundPage.tsx';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -32,8 +36,16 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090E16] text-slate-300 flex items-center justify-center text-sm font-mono">
-        Synchronizing MOUNTAIN 66 session...
+      <div
+        role="status"
+        aria-live="polite"
+        className="min-h-screen bg-[#090E16] text-slate-300 flex flex-col items-center justify-center gap-3 text-sm font-mono"
+      >
+        <span
+          aria-hidden="true"
+          className="w-6 h-6 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin"
+        />
+        <span>Synchronizing MOUNTAIN 66 session...</span>
       </div>
     );
   }
@@ -67,10 +79,13 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <PageSeo />
+        <GlobalEnhancements />
         <Routes>
           <Route path="/" element={<LandingOrAutostart />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/signup" element={<AuthPage mode="signup" />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route
             path="/onboarding"
             element={
@@ -119,7 +134,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

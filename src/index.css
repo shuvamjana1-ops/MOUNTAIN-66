@@ -2,22 +2,117 @@
 @import "tailwindcss";
 
 @layer base {
+  /* ==========================================================================
+     Green CSS-Variable Theme — Permanent Dark Mode (WCAG AA)
+     ========================================================================== */
   :root {
     --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+
+    /* Primary Alpine Green Palette */
+    --color-primary-green: #10b981;
+    --color-primary-green-dark: #047857;
+    --color-primary-green-light: #6ee7b7;
+    --color-accent-sunrise: #f59e0b;
+
+    /* Neutral Surfaces & Text (Dark Mode — WCAG AAA/AA contrast) */
+    --color-bg-primary: #090e16;
+    --color-bg-surface: #0d1520;
+    --color-bg-elevated: #111c2a;
+    --color-text-primary: #f8fafc;
+    --color-text-secondary: #cbd5e1;
+    --color-text-muted: #94a3b8;
+    --color-border: #1e293b;
+    --color-focus-ring: #34d399;
+    color-scheme: dark;
+  }
+
+  /* ==========================================================================
+     TASK 1 & 2: Universal Box-Sizing, Zero Horizontal Scroll & Media Bounds
+     ========================================================================== */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
+    margin: 0;
+    padding: 0;
+    scroll-behavior: smooth;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #090E16;
-    color: #F1F5F9;
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
     letter-spacing: 0.01em;
     -webkit-font-smoothing: antialiased;
+    overflow-wrap: break-word;
+    word-break: break-word;
   }
 
-  h1, h2, h3, h4 {
+  img,
+  video,
+  svg,
+  iframe {
+    max-width: 100%;
+    height: auto;
+  }
+
+  canvas {
+    max-width: 100%;
+  }
+
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: var(--font-display);
     text-wrap: balance;
+  }
+
+  /* ==========================================================================
+     TASK 27: Accessible Keyboard Focus & Interactive States
+     ========================================================================== */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-focus-ring) !important;
+    outline-offset: 2px !important;
+  }
+
+  /* ==========================================================================
+     REDUCED MOTION COMPLIANCE
+     ========================================================================== */
+  @media (prefers-reduced-motion: reduce) {
+    html,
+    body {
+      scroll-behavior: auto !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
