@@ -1,0 +1,1004 @@
+import React, { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {
+  computeTerrainProfile,
+  GeneratedTerrainData,
+} from '../../engine/mountain-generator.ts';
+import {
+  dampValue,
+  getTerrainQualityConfig,
+  QualityTier,
+  TerrainTransitionController,
+} from '../../engine/terrain-controller.ts';
+import { MountainFallbackView } from './MountainFallbackView.tsx';
+
+interface MountainViewport3DProps {
+  seed: string;
+  remainingUnits: number;
+  initialUnits?: number;
+  successfulDays: number;
+  relapseCount: number;
+  lastActionBanner?: string | null;
+}
+
+type CameraPreset = 'overview' | 'summit' | 'basecamp';
+
+// Module-scope reusable scratch vectors to ensure zero GC allocations in render loop
+const _scratchTargetPos = new THREE.Vector3();
+const _scratchTargetLook = new THREE.Vector3();
+const _dummyObj = new THREE.Object3D();
+const _instanceColor = new THREE.Color();
+
+function createProceduralRockBumpTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, 128, 128);
+    // Deterministic grain pattern
+    let s = 1337;
+    for (let y = 0; y < 128; y += 2) {
+      for (let x = 0; x < 128; x += 2) {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        const v = 100 + (s & 55);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 8);
+  return tex;
+}
+
+/**
+ * Builds a composite 5-part Summit Cairn & Flag Beacon (THREE.Group)
+ * with varied roughness/metalness and grounded bottom-center pivot.
+ */
+function buildSummitBeaconGroup(): THREE.Group {
+  const group = new THREE.Group();
+
+  const stoneMat = new THREE.MeshStandardMaterial({
+    color: 0x64748b,
+    roughness: 0.85,
+    metalness: 0.1,
+  });
+  const poleMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    roughness: 0.22,
+    metalness: 0.85,
+  });
+  const flagMat = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    roughness: 0.55,
+    metalness: 0.1,
+    emissive: 0x78350f,
+    emissiveIntensity: 0.35,
+  });
+
+  // 1. Contact shadow disc
+  const shadowGeo = new THREE.CircleGeometry(0.65, 20);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color: 0x05080d,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+  });
+  const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+  shadowMesh.position.y = 0.02;
+  group.add(shadowMesh);
+
+  // 2. Base cairn stone
+  const baseStone = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.42, 0.22, 7),
+    stoneMat,
+  );
+  baseStone.position.y = 0.11;
+  group.add(baseStone);
+
+  // 3. Mid cairn stone
+  const midStone = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.3, 0.18, 7),
+    stoneMat,
+  );
+  midStone.position.y = 0.31;
+  midStone.rotation.y = 0.6;
+  group.add(midStone);
+
+  // 4. Brushed steel mast
+  const mast = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.035, 1.35, 10),
+    poleMat,
+  );
+  mast.position.y = 0.85;
+  group.add(mast);
+
+  // 5. Extruded summit pennant flag
+  const flagShape = new THREE.Shape();
+  flagShape.moveTo(0, 0);
+  flagShape.lineTo(0.62, 0.16);
+  flagShape.lineTo(0, 0.34);
+  flagShape.closePath();
+  const flagGeo = new THREE.ExtrudeGeometry(flagShape, {
+    depth: 0.02,
+    bevelEnabled: true,
+    bevelSize: 0.01,
+    bevelThickness: 0.01,
+    bevelSegments: 2,
+  });
+  const flagMesh = new THREE.Mesh(flagGeo, flagMat);
+  flagMesh.position.set(0.02, 1.15, -0.01);
+  group.add(flagMesh);
+
+  return group;
+}
+
+/**
+ * Builds a composite 6-part Alpine Base Camp Outpost (THREE.Group)
+ * pivoted at bottom-center so it sits flush on groundHeightAt(x, z).
+ */
+function buildBaseCampGroup(): THREE.Group {
+  const group = new THREE.Group();
+
+  const timberMat = new THREE.MeshStandardMaterial({
+    color: 0x5c4033,
+    roughness: 0.82,
+    metalness: 0.08,
+  });
+  const tentMat = new THREE.MeshStandardMaterial({
+    color: 0xd97706,
+    roughness: 0.65,
+    metalness: 0.12,
+  });
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.35,
+    metalness: 0.6,
+  });
+  const lanternMat = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 0.9,
+    roughness: 0.2,
+    metalness: 0.1,
+  });
+
+  // 1. Contact shadow
+  const shadowGeo = new THREE.CircleGeometry(1.1, 20);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadowMesh = new THREE.Mesh(
+    shadowGeo,
+    new THREE.MeshBasicMaterial({
+      color: 0x05080d,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+    }),
+  );
+  shadowMesh.position.y = 0.02;
+  group.add(shadowMesh);
+
+  // 2. Timber platform deck
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 1.1), timberMat);
+  deck.position.y = 0.06;
+  group.add(deck);
+
+  // 3. A-frame expedition tent hull
+  const tentShape = new THREE.Shape();
+  tentShape.moveTo(-0.45, 0);
+  tentShape.lineTo(0.45, 0);
+  tentShape.lineTo(0, 0.62);
+  tentShape.closePath();
+  const tentGeo = new THREE.ExtrudeGeometry(tentShape, {
+    depth: 0.72,
+    bevelEnabled: true,
+    bevelSize: 0.015,
+    bevelThickness: 0.015,
+    bevelSegments: 2,
+  });
+  tentGeo.translate(0, 0, -0.36);
+  const tentMesh = new THREE.Mesh(tentGeo, tentMat);
+  tentMesh.position.y = 0.12;
+  group.add(tentMesh);
+
+  // 4. Metallic ridge beam
+  const ridgeBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.025, 0.82, 8),
+    trimMat,
+  );
+  ridgeBeam.rotation.x = Math.PI / 2;
+  ridgeBeam.position.set(0, 0.74, 0);
+  group.add(ridgeBeam);
+
+  // 5. Lantern post
+  const post = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.025, 0.65, 8),
+    trimMat,
+  );
+  post.position.set(0.52, 0.42, 0.38);
+  group.add(post);
+
+  // 6. Warm glowing lantern beacon
+  const lantern = new THREE.Mesh(
+    new THREE.SphereGeometry(0.075, 12, 12),
+    lanternMat,
+  );
+  lantern.position.set(0.52, 0.76, 0.38);
+  group.add(lantern);
+
+  return group;
+}
+
+export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
+  seed,
+  remainingUnits,
+  initialUnits = 66,
+  successfulDays,
+  relapseCount,
+  lastActionBanner,
+}) => {
+  const canvasMountRef = useRef<HTMLDivElement | null>(null);
+
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [forceFallbackView, setForceFallbackView] = useState(false);
+  const [controlsCollapsed, setControlsCollapsed] = useState(false);
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
+  const [qualityTier, setQualityTier] = useState<QualityTier>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'low' : 'medium',
+  );
+
+  // Mutable refs for React -> Three.js synchronization without recreating WebGLRenderer
+  const controllerRef = useRef<TerrainTransitionController | null>(null);
+  const requestRenderRef = useRef<(() => void) | null>(null);
+  const cameraPresetRef = useRef<CameraPreset>('overview');
+  const presetTransitionActiveRef = useRef<boolean>(false);
+  const reducedMotionRef = useRef<boolean>(false);
+
+  const profile = computeTerrainProfile(remainingUnits, initialUnits);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      reducedMotionRef.current = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches;
+    }
+  }, []);
+
+  // Initialize WebGLRenderer & Scene when active and not in fallback view
+  useEffect(() => {
+    if (forceFallbackView || webglUnavailable) return;
+    const container = canvasMountRef.current;
+    if (!container) return;
+
+    // 1. Software-WebGL and capability probe
+    let isSoftwareGl = false;
+    try {
+      const probeCanvas = document.createElement('canvas');
+      const gl =
+        probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
+      if (!gl) {
+        setWebglUnavailable(true);
+        return;
+      }
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+      const gpu = String(gl.getParameter(param));
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(
+        gpu,
+      );
+    } catch {
+      setWebglUnavailable(true);
+      return;
+    }
+
+    const qConfig = getTerrainQualityConfig(qualityTier, isSoftwareGl);
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setWebglUnavailable(true);
+      return;
+    }
+
+    const width = Math.max(300, container.clientWidth || 800);
+    const height = Math.max(320, container.clientHeight || 480);
+
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.setPixelRatio(
+      isSoftwareGl
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, qConfig.pixelRatioCap),
+    );
+    renderer.setSize(width, height);
+    renderer.shadowMap.enabled = qConfig.enableShadows;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    container.innerHTML = '';
+    renderer.domElement.setAttribute('data-testid', 'mountain-3d-canvas');
+    renderer.domElement.className = 'w-full h-full block outline-none';
+    container.appendChild(renderer.domElement);
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      setWebglUnavailable(true);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+
+    // 2. Scene, Fog & Studio Environment Reflection (RoomEnvironment)
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b121b);
+    scene.fog = new THREE.FogExp2(0x0b121b, 0.022);
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTexture = pmremGenerator.fromScene(
+      new RoomEnvironment(),
+      0.04,
+    ).texture;
+    scene.environment = envTexture;
+    pmremGenerator.dispose();
+
+    // 3. Camera & OrbitControls
+    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 160);
+    camera.position.set(16.5, 11.2, 18.5);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 3.2, 0);
+    controls.enableDamping = !isSoftwareGl;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI * 0.47;
+    controls.minDistance = 7;
+    controls.maxDistance = 38;
+    controls.update();
+
+    // 4. Balanced 3-Point Warm/Cool Studio Lighting Rig
+    const hemiLight = new THREE.HemisphereLight(0x8bb2d9, 0x16241d, 0.95);
+    hemiLight.position.set(0, 25, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffdfb3, 2.1);
+    keyLight.position.set(18, 24, 14);
+    keyLight.castShadow = qConfig.enableShadows;
+    if (qConfig.enableShadows) {
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      keyLight.shadow.camera.near = 2;
+      keyLight.shadow.camera.far = 65;
+      const d = 18;
+      keyLight.shadow.camera.left = -d;
+      keyLight.shadow.camera.right = d;
+      keyLight.shadow.camera.top = d;
+      keyLight.shadow.camera.bottom = -d;
+      keyLight.shadow.bias = -0.0005;
+      keyLight.shadow.normalBias = 0.02;
+    }
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x5282b8, 0.85);
+    rimLight.position.set(-16, 12, -15);
+    scene.add(rimLight);
+
+    // 5. Procedural Terrain Controller & Displaced BufferGeometry
+    const controller = new TerrainTransitionController({
+      seed,
+      remainingUnits,
+      initialUnits,
+      segments: qConfig.segments,
+    });
+    controllerRef.current = controller;
+    const initData = controller.getCurrentData();
+
+    const terrainGeo = new THREE.BufferGeometry();
+    const posArray = new Float32Array(initData.positions);
+    const colArray = new Float32Array(initData.colors);
+    const normArray = new Float32Array(initData.normals);
+
+    // Generate UV coordinates for rock micro-relief bump map
+    const vertCount = posArray.length / 3;
+    const uvArray = new Float32Array(vertCount * 2);
+    for (let i = 0; i < vertCount; i++) {
+      uvArray[i * 2] = (posArray[i * 3] + initData.gridSize / 2) / initData.gridSize;
+      uvArray[i * 2 + 1] =
+        (posArray[i * 3 + 2] + initData.gridSize / 2) / initData.gridSize;
+    }
+
+    terrainGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(colArray, 3));
+    terrainGeo.setAttribute('normal', new THREE.BufferAttribute(normArray, 3));
+    terrainGeo.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
+    terrainGeo.setIndex(new THREE.BufferAttribute(initData.indices, 1));
+
+    const rockBumpTex = createProceduralRockBumpTexture();
+    rockBumpTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    const terrainMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.84,
+      metalness: 0.08,
+      bumpMap: rockBumpTex,
+      bumpScale: 0.06,
+      flatShading: false,
+    });
+
+    const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+    terrainMesh.receiveShadow = qConfig.enableShadows;
+    terrainMesh.castShadow = qConfig.enableShadows;
+    scene.add(terrainMesh);
+
+    // Outer dark terrain skirt disc so horizon blends seamlessly into fog
+    const horizonDiscGeo = new THREE.RingGeometry(15.2, 65, 48);
+    horizonDiscGeo.rotateX(-Math.PI / 2);
+    const horizonDiscMat = new THREE.MeshStandardMaterial({
+      color: 0x0c141d,
+      roughness: 0.96,
+      metalness: 0.04,
+    });
+    const horizonDisc = new THREE.Mesh(horizonDiscGeo, horizonDiscMat);
+    horizonDisc.position.y = 0.01;
+    scene.add(horizonDisc);
+
+    // Peaceful Alpine Lake disc (visible when remaining_units === 0)
+    const lakeGeo = new THREE.CircleGeometry(5.6, 36);
+    lakeGeo.rotateX(-Math.PI / 2);
+    const lakeMat = new THREE.MeshStandardMaterial({
+      color: 0x1e607a,
+      roughness: 0.14,
+      metalness: 0.55,
+    });
+    const lakeMesh = new THREE.Mesh(lakeGeo, lakeMat);
+    lakeMesh.position.y = 0.42;
+    lakeMesh.visible = controller.getProfile().isCompletedValley;
+    scene.add(lakeMesh);
+
+    // 6. Composite Summit Beacon & Base Camp Outpost Groups
+    const summitBeacon = buildSummitBeaconGroup();
+    scene.add(summitBeacon);
+
+    const baseCamp = buildBaseCampGroup();
+    scene.add(baseCamp);
+
+    // 7. Instanced Composite Pine Trees (Trunk + 2 Canopy Tiers) & Alpine Boulders
+    const maxTrees = 68;
+    const trunkGeo = new THREE.CylinderGeometry(0.05, 0.09, 0.42, 6);
+    trunkGeo.translate(0, 0.21, 0);
+    const trunkMat = new THREE.MeshStandardMaterial({
+      color: 0x4a3525,
+      roughness: 0.9,
+      metalness: 0.05,
+    });
+    const trunkInstanced = new THREE.InstancedMesh(
+      trunkGeo,
+      trunkMat,
+      maxTrees,
+    );
+
+    const lowerCrownGeo = new THREE.ConeGeometry(0.32, 0.65, 7);
+    lowerCrownGeo.translate(0, 0.58, 0);
+    const crownMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.62,
+      metalness: 0.08,
+    });
+    const lowerCrownInstanced = new THREE.InstancedMesh(
+      lowerCrownGeo,
+      crownMat,
+      maxTrees,
+    );
+
+    const upperCrownGeo = new THREE.ConeGeometry(0.23, 0.52, 7);
+    upperCrownGeo.translate(0, 0.94, 0);
+    const upperCrownMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.38,
+      metalness: 0.12,
+    });
+    const upperCrownInstanced = new THREE.InstancedMesh(
+      upperCrownGeo,
+      upperCrownMat,
+      maxTrees,
+    );
+
+    const maxBoulders = 36;
+    const boulderGeo = new THREE.DodecahedronGeometry(0.28, 0);
+    boulderGeo.translate(0, 0.18, 0);
+    const boulderMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.85,
+      metalness: 0.15,
+    });
+    const boulderInstanced = new THREE.InstancedMesh(
+      boulderGeo,
+      boulderMat,
+      maxBoulders,
+    );
+
+    scene.add(trunkInstanced);
+    scene.add(lowerCrownInstanced);
+    scene.add(upperCrownInstanced);
+    scene.add(boulderInstanced);
+
+    // Helper to sync props & instanced meshes with current terrain data
+    function syncPropsToTerrain(data: GeneratedTerrainData) {
+      const prof = controller.getProfile();
+      lakeMesh.visible = prof.isCompletedValley;
+
+      // Summit beacon at peak
+      summitBeacon.position.set(
+        data.summitPosition[0],
+        data.summitPosition[1],
+        data.summitPosition[2],
+      );
+
+      // Base camp at first trail waypoint
+      const startWp = data.trailWaypoints[0] || [8, 0.4, 8];
+      baseCamp.position.set(startWp[0], startWp[1] - 0.06, startWp[2]);
+      baseCamp.lookAt(0, startWp[1], 0);
+
+      // Populate instanced trees
+      const treeCount = Math.min(maxTrees, data.trees.length);
+      trunkInstanced.count = treeCount;
+      lowerCrownInstanced.count = treeCount;
+      upperCrownInstanced.count = treeCount;
+
+      for (let i = 0; i < treeCount; i++) {
+        const t = data.trees[i];
+        _dummyObj.position.set(t.x, t.y, t.z);
+        _dummyObj.rotation.set(0, t.rotationY, 0);
+        _dummyObj.scale.setScalar(t.scale);
+        _dummyObj.updateMatrix();
+
+        trunkInstanced.setMatrixAt(i, _dummyObj.matrix);
+        lowerCrownInstanced.setMatrixAt(i, _dummyObj.matrix);
+        upperCrownInstanced.setMatrixAt(i, _dummyObj.matrix);
+
+        _instanceColor.setRGB(
+          0.14 * t.tint,
+          0.32 * t.tint,
+          0.22 * t.tint,
+        );
+        lowerCrownInstanced.setColorAt(i, _instanceColor);
+
+        _instanceColor.setRGB(
+          0.2 * t.tint,
+          0.42 * t.tint,
+          0.28 * t.tint,
+        );
+        upperCrownInstanced.setColorAt(i, _instanceColor);
+      }
+
+      trunkInstanced.instanceMatrix.needsUpdate = true;
+      lowerCrownInstanced.instanceMatrix.needsUpdate = true;
+      upperCrownInstanced.instanceMatrix.needsUpdate = true;
+      if (lowerCrownInstanced.instanceColor)
+        lowerCrownInstanced.instanceColor.needsUpdate = true;
+      if (upperCrownInstanced.instanceColor)
+        upperCrownInstanced.instanceColor.needsUpdate = true;
+
+      trunkInstanced.computeBoundingSphere();
+      lowerCrownInstanced.computeBoundingSphere();
+      upperCrownInstanced.computeBoundingSphere();
+
+      // Populate instanced boulders
+      const bCount = Math.min(maxBoulders, data.boulders.length);
+      boulderInstanced.count = bCount;
+      for (let i = 0; i < bCount; i++) {
+        const b = data.boulders[i];
+        _dummyObj.position.set(b.x, b.y, b.z);
+        _dummyObj.rotation.set(b.rotationY * 0.3, b.rotationY, 0);
+        _dummyObj.scale.set(b.scale, b.scale * 0.75, b.scale);
+        _dummyObj.updateMatrix();
+        boulderInstanced.setMatrixAt(i, _dummyObj.matrix);
+
+        _instanceColor.setRGB(0.38 * b.tint, 0.42 * b.tint, 0.48 * b.tint);
+        boulderInstanced.setColorAt(i, _instanceColor);
+      }
+      boulderInstanced.instanceMatrix.needsUpdate = true;
+      if (boulderInstanced.instanceColor)
+        boulderInstanced.instanceColor.needsUpdate = true;
+      boulderInstanced.computeBoundingSphere();
+    }
+
+    syncPropsToTerrain(initData);
+
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
+
+    // 8. On-Demand Coalesced Render Loop with Software-WebGL afterDraw Pacing
+    let frameId = 0;
+    let renderBusy = false;
+    let renderDirty = false;
+    let isDisposed = false;
+    let lastTimestamp = performance.now();
+
+    function afterDraw(cb: () => void) {
+      if (isDisposed) return;
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      if (!gl || typeof gl.fenceSync !== 'function') {
+        frameId = window.setTimeout(cb, 80);
+        return;
+      }
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (isDisposed) return;
+        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (state === gl.UNSIGNALED) {
+          frameId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          frameId = window.setTimeout(cb, 80);
+        }
+      };
+      frameId = window.setTimeout(poll, 5);
+    }
+
+    function requestRender() {
+      if (isDisposed) return;
+      if (renderBusy) {
+        renderDirty = true;
+        return;
+      }
+      renderBusy = true;
+      frameId = requestAnimationFrame((now) => {
+        if (isDisposed) return;
+        renderDirty = false;
+        const dt = Math.min(0.1, Math.max(0.005, (now - lastTimestamp) / 1000));
+        lastTimestamp = now;
+
+        let needsMoreFrames = false;
+
+        // Step smooth vertex displacement transition if active
+        const posAttr = terrainGeo.getAttribute(
+          'position',
+        ) as THREE.BufferAttribute;
+        const colAttr = terrainGeo.getAttribute(
+          'color',
+        ) as THREE.BufferAttribute;
+
+        if (
+          controller.stepTransition(
+            dt,
+            posAttr.array as Float32Array,
+            colAttr.array as Float32Array,
+          )
+        ) {
+          posAttr.needsUpdate = true;
+          colAttr.needsUpdate = true;
+          terrainGeo.computeVertexNormals();
+          syncPropsToTerrain(controller.getCurrentData());
+          needsMoreFrames = controller.isAnimating();
+        }
+
+        // Step smooth camera preset transition if active
+        if (presetTransitionActiveRef.current) {
+          const curData = controller.getCurrentData();
+          const preset = cameraPresetRef.current;
+          if (preset === 'summit') {
+            _scratchTargetPos.set(
+              curData.summitPosition[0] + 6.5,
+              curData.summitPosition[1] + 4.2,
+              curData.summitPosition[2] + 7.5,
+            );
+            _scratchTargetLook.set(
+              curData.summitPosition[0],
+              curData.summitPosition[1] + 0.5,
+              curData.summitPosition[2],
+            );
+          } else if (preset === 'basecamp') {
+            const wp = curData.trailWaypoints[0] || [8, 0.5, 8];
+            _scratchTargetPos.set(wp[0] + 5.2, wp[1] + 3.2, wp[2] + 5.8);
+            _scratchTargetLook.set(0, curData.maxMeasuredHeight * 0.55, 0);
+          } else {
+            _scratchTargetPos.set(16.5, 11.2, 18.5);
+            _scratchTargetLook.set(0, 3.2, 0);
+          }
+
+          if (reducedMotionRef.current) {
+            camera.position.copy(_scratchTargetPos);
+            controls.target.copy(_scratchTargetLook);
+            presetTransitionActiveRef.current = false;
+          } else {
+            camera.position.x = dampValue(
+              camera.position.x,
+              _scratchTargetPos.x,
+              6,
+              dt,
+            );
+            camera.position.y = dampValue(
+              camera.position.y,
+              _scratchTargetPos.y,
+              6,
+              dt,
+            );
+            camera.position.z = dampValue(
+              camera.position.z,
+              _scratchTargetPos.z,
+              6,
+              dt,
+            );
+
+            controls.target.x = dampValue(
+              controls.target.x,
+              _scratchTargetLook.x,
+              6,
+              dt,
+            );
+            controls.target.y = dampValue(
+              controls.target.y,
+              _scratchTargetLook.y,
+              6,
+              dt,
+            );
+            controls.target.z = dampValue(
+              controls.target.z,
+              _scratchTargetLook.z,
+              6,
+              dt,
+            );
+
+            if (
+              camera.position.distanceToSquared(_scratchTargetPos) < 0.02 &&
+              controls.target.distanceToSquared(_scratchTargetLook) < 0.02
+            ) {
+              presetTransitionActiveRef.current = false;
+            } else {
+              needsMoreFrames = true;
+            }
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+
+        const done = () => {
+          renderBusy = false;
+          if (renderDirty || needsMoreFrames) {
+            requestRender();
+          }
+        };
+
+        if (isSoftwareGl) afterDraw(done);
+        else done();
+      });
+    }
+
+    requestRenderRef.current = requestRender;
+
+    const onControlStart = () => {
+      presetTransitionActiveRef.current = false;
+    };
+    const onControlChange = () => {
+      requestRender();
+    };
+    controls.addEventListener('start', onControlStart);
+    controls.addEventListener('change', onControlChange);
+
+    const handleResize = () => {
+      if (!container || isDisposed) return;
+      const w = Math.max(300, container.clientWidth);
+      const h = Math.max(320, container.clientHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      requestRender();
+    };
+    window.addEventListener('resize', handleResize);
+
+    // Initial paint
+    requestRender();
+
+    return () => {
+      isDisposed = true;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      window.removeEventListener('resize', handleResize);
+      controls.removeEventListener('start', onControlStart);
+      controls.removeEventListener('change', onControlChange);
+      controls.dispose();
+      renderer.domElement.removeEventListener(
+        'webglcontextlost',
+        handleContextLost,
+      );
+      terrainGeo.dispose();
+      terrainMat.dispose();
+      rockBumpTex.dispose();
+      horizonDiscGeo.dispose();
+      horizonDiscMat.dispose();
+      lakeGeo.dispose();
+      lakeMat.dispose();
+      trunkGeo.dispose();
+      trunkMat.dispose();
+      lowerCrownGeo.dispose();
+      crownMat.dispose();
+      upperCrownGeo.dispose();
+      upperCrownMat.dispose();
+      boulderGeo.dispose();
+      boulderMat.dispose();
+      envTexture.dispose();
+      renderer.dispose();
+    };
+  }, [seed, qualityTier, forceFallbackView, webglUnavailable]);
+
+  // Smoothly morph mountain vertices whenever remainingUnits updates after server confirmation
+  useEffect(() => {
+    const controller = controllerRef.current;
+    if (!controller) return;
+    controller.setTargetRemainingUnits(
+      remainingUnits,
+      reducedMotionRef.current,
+    );
+    requestRenderRef.current?.();
+  }, [remainingUnits]);
+
+  const handleSelectCameraPreset = (preset: CameraPreset) => {
+    setCameraPreset(preset);
+    cameraPresetRef.current = preset;
+    presetTransitionActiveRef.current = true;
+    requestRenderRef.current?.();
+  };
+
+  if (webglUnavailable || forceFallbackView) {
+    return (
+      <MountainFallbackView
+        seed={seed}
+        remainingUnits={remainingUnits}
+        initialUnits={initialUnits}
+        successfulDays={successfulDays}
+        relapseCount={relapseCount}
+        reason={
+          webglUnavailable
+            ? 'WebGL 3D hardware context is unavailable on this browser; showing deterministic 2D topographic contour view.'
+            : 'Displaying 2D topographic contour fallback mode.'
+        }
+        onRetryWebGL={
+          !webglUnavailable ? () => setForceFallbackView(false) : undefined
+        }
+      />
+    );
+  }
+
+  return (
+    <div
+      data-testid="mountain-viewport-container"
+      data-remaining-units={remainingUnits}
+      data-peak-elevation={profile.peakElevation}
+      className="relative w-full h-full min-h-[420px] bg-[#0B121B] border border-slate-800/80 rounded-xl overflow-hidden select-none"
+    >
+      {/* Top-Left Minimal Elevation Spec Overlay (Solid dark surface — no backdrop-filter over WebGL) */}
+      <div className="absolute top-4 left-4 z-10 pointer-events-none bg-[#0D1520]/95 border border-slate-800 rounded-lg px-3.5 py-2.5 shadow-md">
+        <div className="flex items-center gap-2 text-xs text-slate-400 font-mono tabular-nums">
+          <span>Seed {seed.slice(0, 8)}</span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Peak {profile.peakElevation.toFixed(1)}m (
+            {Math.round(profile.heightFactor * 100)}% scale)
+          </span>
+        </div>
+        <div className="text-sm font-semibold text-slate-100 mt-0.5 tabular-nums">
+          {profile.isCompletedValley
+            ? 'Alpine Valley of Completion · 0 Units Remaining'
+            : `${remainingUnits} Mountain Units Remaining`}
+        </div>
+        {lastActionBanner && (
+          <div className="text-xs text-emerald-400 mt-1 font-medium">
+            {lastActionBanner}
+          </div>
+        )}
+      </div>
+
+      {/* Dedicated Isolated WebGL Canvas Mount Ref */}
+      <div
+        ref={canvasMountRef}
+        className="w-full h-full min-h-[420px]"
+        aria-label={`Interactive 3D procedural mountain with ${remainingUnits} units remaining`}
+      />
+
+      {/* Unified Collapsible Bottom Control Dock (Zero Viewport Occlusion) */}
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 w-auto max-w-[94%]">
+        <div className="flex flex-col items-center">
+          <button
+            type="button"
+            onClick={() => setControlsCollapsed((prev) => !prev)}
+            aria-expanded={!controlsCollapsed}
+            className="px-3 py-1 text-xs font-medium text-slate-300 bg-[#0D1520]/95 hover:text-white border border-slate-800 rounded-t-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {controlsCollapsed ? '▴ Show 3D Controls' : '▾ Hide 3D Controls'}
+          </button>
+
+          {!controlsCollapsed && (
+            <div className="flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 bg-[#0D1520]/95 border border-slate-800 rounded-xl shadow-lg">
+              {/* Camera View Presets */}
+              <div
+                className="flex items-center gap-1"
+                role="group"
+                aria-label="Camera View Presets"
+              >
+                {(
+                  [
+                    ['overview', 'Overview'],
+                    ['summit', 'Summit Peak'],
+                    ['basecamp', 'Base Camp'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => handleSelectCameraPreset(key)}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      cameraPreset === key
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <span className="text-slate-700" aria-hidden="true">
+                |
+              </span>
+
+              {/* Adaptive Quality Selector */}
+              <div
+                className="flex items-center gap-1"
+                role="group"
+                aria-label="Terrain Mesh Detail"
+              >
+                {(
+                  [
+                    ['low', 'Low Detail'],
+                    ['medium', 'Standard'],
+                    ['high', 'High Detail'],
+                  ] as const
+                ).map(([qKey, qLabel]) => (
+                  <button
+                    key={qKey}
+                    type="button"
+                    onClick={() => setQualityTier(qKey)}
+                    className={`px-2 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      qualityTier === qKey
+                        ? 'bg-slate-700 text-white'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {qLabel}
+                  </button>
+                ))}
+              </div>
+
+              <span className="text-slate-700" aria-hidden="true">
+                |
+              </span>
+
+              {/* 2D Topographic Fallback Switch */}
+              <button
+                type="button"
+                onClick={() => setForceFallbackView(true)}
+                className="px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                2D Contour Fallback
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MountainViewport3D;
