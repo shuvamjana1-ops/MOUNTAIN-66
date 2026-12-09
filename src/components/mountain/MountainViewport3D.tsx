@@ -31,6 +31,12 @@ const _scratchTargetLook = new THREE.Vector3();
 const _dummyObj = new THREE.Object3D();
 const _instanceColor = new THREE.Color();
 
+function getAspectDistanceMultiplier(aspect: number, width: number): number {
+  const baseMult =
+    aspect >= 1.25 ? 1.0 : Math.min(1.52, 1.32 / Math.max(0.65, aspect));
+  return width < 640 ? Math.max(1.28, baseMult) : baseMult;
+}
+
 function createProceduralRockBumpTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
@@ -303,7 +309,10 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
 
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [forceFallbackView, setForceFallbackView] = useState(false);
-  const [controlsCollapsed, setControlsCollapsed] = useState(false);
+  // Default extra detail controls collapsed on mobile phones so the 3D peak is never occluded
+  const [controlsCollapsed, setControlsCollapsed] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false,
+  );
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('overview');
   const [qualityTier, setQualityTier] = useState<QualityTier>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'low' : 'medium',
@@ -315,6 +324,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
   const cameraPresetRef = useRef<CameraPreset>('overview');
   const presetTransitionActiveRef = useRef<boolean>(false);
   const reducedMotionRef = useRef<boolean>(false);
+  const aspectDistMultiplierRef = useRef<number>(1.0);
 
   const profile = computeTerrainProfile(remainingUnits, initialUnits);
 
@@ -367,8 +377,14 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
       return;
     }
 
-    const width = Math.max(300, container.clientWidth || 800);
-    const height = Math.max(320, container.clientHeight || 480);
+    const rect = container.getBoundingClientRect();
+    const width = Math.max(260, Math.round(rect.width || container.clientWidth || 360));
+    const height = Math.max(260, Math.round(rect.height || container.clientHeight || 340));
+    const initialAspect = width / height;
+    aspectDistMultiplierRef.current = getAspectDistanceMultiplier(
+      initialAspect,
+      width,
+    );
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -378,13 +394,14 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
         ? 1
         : Math.min(window.devicePixelRatio || 1, qConfig.pixelRatioCap),
     );
-    renderer.setSize(width, height);
+    // Pass updateStyle = false so inline pixel styles never prevent mobile flex containers from shrinking
+    renderer.setSize(width, height, false);
     renderer.shadowMap.enabled = qConfig.enableShadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     container.replaceChildren();
     renderer.domElement.setAttribute('data-testid', 'mountain-3d-canvas');
-    renderer.domElement.className = 'w-full h-full block outline-none';
+    renderer.domElement.className = 'w-full h-full block outline-none touch-none';
     container.appendChild(renderer.domElement);
 
     const handleContextLost = (e: Event) => {
@@ -406,17 +423,21 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
     scene.environment = envTexture;
     pmremGenerator.dispose();
 
-    // 3. Camera & OrbitControls
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 160);
-    camera.position.set(16.5, 11.2, 18.5);
+    // 3. Camera & OrbitControls (Aspect-adaptive distance so portrait mobile screens frame the entire mountain)
+    const camera = new THREE.PerspectiveCamera(45, initialAspect, 0.1, 160);
+    const mult = aspectDistMultiplierRef.current;
+    camera.position.set(16.5 * mult, 11.2 * mult, 18.5 * mult);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 3.2, 0);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.08;
+    controls.rotateSpeed = 0.85;
+    controls.zoomSpeed = 0.9;
+    controls.enablePan = false;
     controls.maxPolarAngle = Math.PI * 0.47;
     controls.minDistance = 7;
-    controls.maxDistance = 38;
+    controls.maxDistance = 44;
     controls.update();
 
     // 4. Balanced 3-Point Daylight Sunlight & Sky-Blue Hemisphere Rig
@@ -469,7 +490,8 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
     const vertCount = posArray.length / 3;
     const uvArray = new Float32Array(vertCount * 2);
     for (let i = 0; i < vertCount; i++) {
-      uvArray[i * 2] = (posArray[i * 3] + initData.gridSize / 2) / initData.gridSize;
+      uvArray[i * 2] =
+        (posArray[i * 3] + initData.gridSize / 2) / initData.gridSize;
       uvArray[i * 2 + 1] =
         (posArray[i * 3 + 2] + initData.gridSize / 2) / initData.gridSize;
     }
@@ -746,11 +768,12 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
         if (presetTransitionActiveRef.current) {
           const curData = controller.getCurrentData();
           const preset = cameraPresetRef.current;
+          const distM = aspectDistMultiplierRef.current;
           if (preset === 'summit') {
             _scratchTargetPos.set(
-              curData.summitPosition[0] + 6.5,
-              curData.summitPosition[1] + 4.2,
-              curData.summitPosition[2] + 7.5,
+              curData.summitPosition[0] + 6.5 * distM,
+              curData.summitPosition[1] + 4.2 * distM,
+              curData.summitPosition[2] + 7.5 * distM,
             );
             _scratchTargetLook.set(
               curData.summitPosition[0],
@@ -759,10 +782,18 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
             );
           } else if (preset === 'basecamp') {
             const wp = curData.trailWaypoints[0] || [8, 0.5, 8];
-            _scratchTargetPos.set(wp[0] + 5.2, wp[1] + 3.2, wp[2] + 5.8);
+            _scratchTargetPos.set(
+              wp[0] + 5.2 * distM,
+              wp[1] + 3.2 * distM,
+              wp[2] + 5.8 * distM,
+            );
             _scratchTargetLook.set(0, curData.maxMeasuredHeight * 0.55, 0);
           } else {
-            _scratchTargetPos.set(16.5, 11.2, 18.5);
+            _scratchTargetPos.set(
+              16.5 * distM,
+              11.2 * distM,
+              18.5 * distM,
+            );
             _scratchTargetLook.set(0, 3.2, 0);
           }
 
@@ -848,14 +879,33 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
 
     const handleResize = () => {
       if (!container || isDisposed) return;
-      const w = Math.max(300, container.clientWidth);
-      const h = Math.max(320, container.clientHeight);
-      camera.aspect = w / h;
+      const box = container.getBoundingClientRect();
+      const w = Math.max(260, Math.round(box.width || container.clientWidth || 320));
+      const h = Math.max(260, Math.round(box.height || container.clientHeight || 320));
+      const newAspect = w / h;
+      const prevMult = aspectDistMultiplierRef.current;
+      const nextMult = getAspectDistanceMultiplier(newAspect, w);
+      aspectDistMultiplierRef.current = nextMult;
+
+      // Smoothly scale camera distance when switching between desktop landscape and mobile portrait
+      if (Math.abs(nextMult - prevMult) > 0.02) {
+        presetTransitionActiveRef.current = true;
+      }
+
+      camera.aspect = newAspect;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      renderer.setSize(w, h, false);
       requestRender();
     };
+
     window.addEventListener('resize', handleResize);
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        handleResize();
+      });
+      resizeObserver.observe(container);
+    }
 
     // Initial paint
     requestRender();
@@ -865,6 +915,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
       controls.removeEventListener('start', onControlStart);
       controls.removeEventListener('change', onControlChange);
       controls.dispose();
@@ -935,25 +986,25 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
       data-testid="mountain-viewport-container"
       data-remaining-units={remainingUnits}
       data-peak-elevation={profile.peakElevation}
-      className="relative w-full h-full min-h-[420px] bg-[#D6F0FF] border border-[#D6F0FF] rounded-2xl overflow-hidden select-none shadow-sm"
+      className="relative w-full h-[340px] sm:h-[440px] lg:h-full lg:min-h-[480px] bg-[#D6F0FF] border border-[#D6F0FF] rounded-2xl overflow-hidden select-none shadow-sm"
     >
-      {/* Top-Left Minimal Elevation Spec Overlay (Solid white surface — no backdrop-filter over WebGL) */}
-      <div className="absolute top-4 left-4 z-10 pointer-events-none bg-[#FFFFFF]/95 border border-[#D6F0FF] rounded-xl px-4 py-3 shadow-sm">
-        <div className="flex items-center gap-2 typo-label font-stats">
+      {/* Top-Left Minimal Elevation Spec Overlay (Compact mobile layout — no backdrop-filter over WebGL) */}
+      <div className="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 z-10 pointer-events-none bg-[#FFFFFF]/95 border border-[#D6F0FF] rounded-xl px-2.5 py-1.5 sm:px-4 sm:py-3 shadow-sm max-w-[calc(100%-1.25rem)]">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium text-[#58738A] font-stats">
           <span>Seed {seed.slice(0, 8)}</span>
           <span aria-hidden="true">·</span>
           <span>
             Peak {profile.peakElevation.toFixed(1)}m (
-            {Math.round(profile.heightFactor * 100)}% scale)
+            {Math.round(profile.heightFactor * 100)}%)
           </span>
         </div>
-        <div className="typo-card-heading font-stats mt-0.5">
+        <div className="text-xs sm:text-lg font-bold text-[#17324D] font-stats mt-0.5 leading-snug">
           {profile.isCompletedValley
-            ? 'Alpine Valley of Completion · 0 Units Remaining'
+            ? 'Alpine Valley · 0 Units Remaining'
             : `${remainingUnits} Mountain Units Remaining`}
         </div>
         {lastActionBanner && (
-          <div className="text-xs text-[#167A70] mt-1 font-semibold">
+          <div className="text-[11px] sm:text-xs text-[#167A70] mt-0.5 font-semibold">
             {lastActionBanner}
           </div>
         )}
@@ -962,57 +1013,59 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
       {/* Dedicated Isolated WebGL Canvas Mount Ref */}
       <div
         ref={canvasMountRef}
-        className="w-full h-full min-h-[420px]"
+        className="w-full h-full"
         aria-label={`Interactive 3D procedural mountain with ${remainingUnits} units remaining`}
       />
 
-      {/* Unified Collapsible Bottom Control Dock (Zero Viewport Occlusion) */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 w-auto max-w-[94%]">
+      {/* Mobile-Friendly Unified Bottom Control Dock */}
+      <div className="absolute bottom-2.5 left-2.5 right-2.5 sm:bottom-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-10 sm:w-auto sm:max-w-[94%]">
         <div className="flex flex-col items-center">
-          <button
-            type="button"
-            onClick={() => setControlsCollapsed((prev) => !prev)}
-            aria-expanded={!controlsCollapsed}
-            className="px-3.5 py-1.5 text-xs font-semibold text-[#17324D] bg-[#FFFFFF]/95 hover:bg-[#EAF7FF] border border-[#D6F0FF] rounded-t-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
-          >
-            {controlsCollapsed ? '▴ Show 3D Controls' : '▾ Hide 3D Controls'}
-          </button>
+          {/* Primary Single-Row Touch Camera Bar + Options Toggle */}
+          <div className="w-full sm:w-auto flex items-center justify-between sm:justify-center gap-1 sm:gap-2 p-1 sm:px-3 sm:py-2 bg-[#FFFFFF]/95 border border-[#D6F0FF] rounded-2xl shadow-md">
+            <div
+              className="flex items-center gap-0.5 sm:gap-1 flex-1 sm:flex-initial justify-between sm:justify-center min-w-0"
+              role="group"
+              aria-label="Camera View Presets"
+            >
+              {(
+                [
+                  ['overview', 'Overview'],
+                  ['summit', 'Summit'],
+                  ['basecamp', 'Base Camp'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleSelectCameraPreset(key)}
+                  className={`min-h-[36px] flex-1 sm:flex-initial px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
+                    cameraPreset === key
+                      ? 'bg-[#287FC0] text-[#FFFFFF] shadow-xs'
+                      : 'text-[#405D75] hover:bg-[#EAF7FF] hover:text-[#17324D]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
+            <span className="text-[#D6F0FF] shrink-0" aria-hidden="true">
+              |
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setControlsCollapsed((prev) => !prev)}
+              aria-expanded={!controlsCollapsed}
+              className="min-h-[36px] px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-[#17324D] bg-[#EAF7FF] hover:bg-[#BCE7FF] border border-[#D6F0FF] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {controlsCollapsed ? '▴ 2D' : '▾ Hide'}
+            </button>
+          </div>
+
+          {/* Expandable Mesh Detail & 2D Contour Drawer */}
           {!controlsCollapsed && (
-            <div className="flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 bg-[#FFFFFF]/95 border border-[#D6F0FF] rounded-2xl shadow-md">
-              {/* Camera View Presets */}
-              <div
-                className="flex items-center gap-1"
-                role="group"
-                aria-label="Camera View Presets"
-              >
-                {(
-                  [
-                    ['overview', 'Overview'],
-                    ['summit', 'Summit Peak'],
-                    ['basecamp', 'Base Camp'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => handleSelectCameraPreset(key)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      cameraPreset === key
-                        ? 'bg-[#287FC0] text-[#FFFFFF] shadow-xs'
-                        : 'text-[#405D75] hover:bg-[#EAF7FF] hover:text-[#17324D]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <span className="text-[#D6F0FF]" aria-hidden="true">
-                |
-              </span>
-
-              {/* Adaptive Quality Selector */}
+            <div className="mt-1.5 w-full sm:w-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 p-2 bg-[#FFFFFF]/95 border border-[#D6F0FF] rounded-2xl shadow-md">
               <div
                 className="flex items-center gap-1"
                 role="group"
@@ -1029,7 +1082,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
                     key={qKey}
                     type="button"
                     onClick={() => setQualityTier(qKey)}
-                    className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`min-h-[36px] px-2.5 py-1 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       qualityTier === qKey
                         ? 'bg-[#EAF7FF] text-[#17324D] border border-[#9DD7FF]'
                         : 'text-[#58738A] hover:text-[#17324D] hover:bg-[#F5FBFF]'
@@ -1044,11 +1097,10 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
                 |
               </span>
 
-              {/* 2D Topographic Fallback Switch */}
               <button
                 type="button"
                 onClick={() => setForceFallbackView(true)}
-                className="px-3 py-1.5 text-xs font-semibold text-[#287FC0] hover:text-[#17324D] hover:bg-[#EAF7FF] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[36px] px-3 py-1 text-xs font-semibold text-[#287FC0] hover:text-[#17324D] hover:bg-[#EAF7FF] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 2D Contour Fallback
               </button>

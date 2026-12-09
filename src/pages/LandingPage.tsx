@@ -194,7 +194,7 @@ export const LandingPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="h-[380px] sm:h-[420px] w-full">
+                <div className="h-[340px] sm:h-[440px] w-full">
                   <Suspense
                     fallback={
                       <div className="w-full h-full bg-[#EAF7FF] border border-[#D6F0FF] rounded-2xl flex items-center justify-center text-sm font-medium text-[#58738A]">

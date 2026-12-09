@@ -554,10 +554,10 @@ export const DashboardPage: React.FC = () => {
         {/* Main Workspace Split: 3D Procedural Mountain Visual Centerpiece (Left 7 cols) + Daily Check-in Cards (Right 5 cols) */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* 3D Mountain Canvas Area */}
-          <div className="lg:col-span-7 min-h-[380px] sm:min-h-[480px] flex flex-col">
+          <div className="lg:col-span-7 h-[340px] sm:h-[440px] lg:h-auto lg:min-h-[480px] flex flex-col">
             <Suspense
               fallback={
-                <div className="w-full h-full min-h-[380px] sm:min-h-[480px] bg-[#EAF7FF] border border-[#D6F0FF] rounded-2xl flex items-center justify-center text-sm font-medium text-[#58738A]">
+                <div className="w-full h-full min-h-[340px] sm:min-h-[440px] bg-[#EAF7FF] border border-[#D6F0FF] rounded-2xl flex items-center justify-center text-sm font-medium text-[#58738A]">
                   Loading procedural 3D mountain terrain...
                 </div>
               }
