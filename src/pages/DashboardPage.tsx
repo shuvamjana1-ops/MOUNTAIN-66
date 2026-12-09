@@ -432,9 +432,58 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
 
-            <h1 className="typo-page-heading">
-              {challenge.habit?.name || 'Active Mountain Challenge'}
-            </h1>
+            <div className="flex flex-wrap items-center gap-4">
+              <h1 className="typo-page-heading">
+                {challenge.habit?.name || 'Active Mountain Challenge'}
+              </h1>
+
+              {/* Visual Daily Streak Counter Badge */}
+              <div
+                data-testid="daily-streak-badge"
+                role="status"
+                aria-label={`Current daily streak: ${analytics.currentSuccessStreak} ${analytics.currentSuccessStreak === 1 ? 'day' : 'days'}. Best streak: ${analytics.longestSuccessStreak} ${analytics.longestSuccessStreak === 1 ? 'day' : 'days'}.`}
+                className={`min-h-[48px] inline-flex items-center gap-2 px-4 py-2 rounded-2xl border shadow-xs transition-colors ${
+                  analytics.currentSuccessStreak > 0
+                    ? 'bg-[#EAF7FF] border-[#78C6FF] text-[#17324D]'
+                    : 'bg-[#FFFFFF] border-[#D6F0FF] text-[#405D75]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                    analytics.currentSuccessStreak > 0
+                      ? 'bg-[#78C6FF]/25 text-[#287FC0]'
+                      : 'bg-[#EAF7FF] text-[#58738A]'
+                  }`}
+                >
+                  <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path d="M12.83 2.18a1 1 0 0 0-1.66 0C9.1 5.26 6 9.65 6 13.5A6 6 0 0 0 18 13.5c0-3.85-3.1-8.24-5.17-11.32ZM12 17.5a3.5 3.5 0 0 1-3.5-3.5c0-1.68 1.48-4.13 3.5-6.97 2.02 2.84 3.5 5.29 3.5 6.97a3.5 3.5 0 0 1-3.5 3.5Z" />
+                  </svg>
+                </span>
+                <div className="leading-tight">
+                  <div className="flex items-baseline gap-1.5">
+                    <span
+                      data-testid="daily-streak-count"
+                      className="font-stats text-lg font-extrabold text-[#17324D]"
+                    >
+                      {analytics.currentSuccessStreak}
+                    </span>
+                    <span className="font-heading text-xs font-bold text-[#287FC0]">
+                      {analytics.currentSuccessStreak === 1 ? 'Day' : 'Days'} Streak
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-medium text-[#58738A] font-stats">
+                    Best: {analytics.longestSuccessStreak}d · Cumulative:{' '}
+                    {challenge.successfulDays}d
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {challenge.habit?.successCriteria && (
               <p className="typo-body">
                 <span className="text-[#58738A] font-medium">Daily Success Criteria:</span>{' '}
@@ -552,12 +601,12 @@ export const DashboardPage: React.FC = () => {
         </section>
 
         {/* Main Workspace Split: 3D Procedural Mountain Visual Centerpiece (Left 7 cols) + Daily Check-in Cards (Right 5 cols) */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* 3D Mountain Canvas Area */}
-          <div className="lg:col-span-7 h-[340px] sm:h-[440px] lg:h-auto lg:min-h-[480px] flex flex-col">
+          <div className="lg:col-span-7 w-full h-[340px] sm:h-[440px] lg:h-[560px]">
             <Suspense
               fallback={
-                <div className="w-full h-full min-h-[340px] sm:min-h-[440px] bg-[#EAF7FF] border border-[#D6F0FF] rounded-2xl flex items-center justify-center text-sm font-medium text-[#58738A]">
+                <div className="w-full h-full bg-[#EAF7FF] border border-[#D6F0FF] rounded-2xl flex items-center justify-center text-sm font-medium text-[#58738A]">
                   Loading procedural 3D mountain terrain...
                 </div>
               }
@@ -574,7 +623,7 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {/* Daily Check-in & Reflection Journal Panel */}
-          <div className="lg:col-span-5 mtn-card p-4 sm:p-6 flex flex-col justify-between space-y-6">
+          <div className="lg:col-span-5 mtn-card p-4 sm:p-6 space-y-6">
             <div className="space-y-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">

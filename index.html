@@ -41,7 +41,8 @@
             var message = (event && event.message) || '';
             if (
               filename.indexOf('chrome-extension://') === 0 ||
-              message.indexOf('Cannot set property fetch of #<Window>') !== -1
+              message.indexOf('Cannot set property fetch of #<Window>') !== -1 ||
+              message.indexOf('ResizeObserver loop') !== -1
             ) {
               event.stopImmediatePropagation();
               event.preventDefault();
@@ -57,8 +58,7 @@
       name="description"
       content="Carve down a 66-unit procedural 3D mountain with daily habit check-ins, reflection journaling, and supportive reminders on MOUNTAIN 66."
     />
-    <!-- TODO: Replace canonical domain below with your final production domain (e.g., https://mountain66.app) -->
-    <link rel="canonical" href="https://mountain-66.pages.dev/" id="canonical-link" />
+    <link rel="canonical" href="https://mountain-66.shuvamjana1.workers.dev/" id="canonical-link" />
 
     <!-- Favicons (SVG, ICO, PNG, Apple Touch Icon) -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -74,7 +74,7 @@
       property="og:description"
       content="Carve down a 66-unit procedural 3D mountain with daily habit check-ins, reflection journaling, and supportive reminders on MOUNTAIN 66."
     />
-    <meta property="og:url" content="https://mountain-66.pages.dev/" />
+    <meta property="og:url" content="https://mountain-66.shuvamjana1.workers.dev/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="3D Habit Improvement Journey | MOUNTAIN 66" />
     <meta
@@ -90,6 +90,7 @@
           {
             "@type": "WebApplication",
             "name": "MOUNTAIN 66",
+            "url": "https://mountain-66.shuvamjana1.workers.dev/",
             "applicationCategory": "LifestyleApplication",
             "operatingSystem": "All",
             "description": "Carve down a 66-unit procedural 3D mountain with daily habit check-ins, reflection journaling, and supportive reminders.",

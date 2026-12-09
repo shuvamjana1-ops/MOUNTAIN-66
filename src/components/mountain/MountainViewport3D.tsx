@@ -877,11 +877,19 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
     controls.addEventListener('start', onControlStart);
     controls.addEventListener('change', onControlChange);
 
+    let lastWidth = width;
+    let lastHeight = height;
+    let resizeRafId = 0;
+
     const handleResize = () => {
       if (!container || isDisposed) return;
       const box = container.getBoundingClientRect();
       const w = Math.max(260, Math.round(box.width || container.clientWidth || 320));
       const h = Math.max(260, Math.round(box.height || container.clientHeight || 320));
+      if (w === lastWidth && h === lastHeight) return;
+      lastWidth = w;
+      lastHeight = h;
+
       const newAspect = w / h;
       const prevMult = aspectDistMultiplierRef.current;
       const nextMult = getAspectDistanceMultiplier(newAspect, w);
@@ -898,11 +906,19 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
       requestRender();
     };
 
-    window.addEventListener('resize', handleResize);
+    const scheduleResize = () => {
+      if (isDisposed || resizeRafId) return;
+      resizeRafId = requestAnimationFrame(() => {
+        resizeRafId = 0;
+        handleResize();
+      });
+    };
+
+    window.addEventListener('resize', scheduleResize);
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(() => {
-        handleResize();
+        scheduleResize();
       });
       resizeObserver.observe(container);
     }
@@ -913,8 +929,9 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
     return () => {
       isDisposed = true;
       cancelAnimationFrame(frameId);
+      cancelAnimationFrame(resizeRafId);
       clearTimeout(frameId);
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('resize', scheduleResize);
       resizeObserver?.disconnect();
       controls.removeEventListener('start', onControlStart);
       controls.removeEventListener('change', onControlChange);
@@ -986,7 +1003,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
       data-testid="mountain-viewport-container"
       data-remaining-units={remainingUnits}
       data-peak-elevation={profile.peakElevation}
-      className="relative w-full h-[340px] sm:h-[440px] lg:h-full lg:min-h-[480px] bg-[#D6F0FF] border border-[#D6F0FF] rounded-2xl overflow-hidden select-none shadow-sm"
+      className="relative w-full h-full bg-[#D6F0FF] border border-[#D6F0FF] rounded-2xl overflow-hidden select-none shadow-sm"
     >
       {/* Top-Left Minimal Elevation Spec Overlay (Compact mobile layout — no backdrop-filter over WebGL) */}
       <div className="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 z-10 pointer-events-none bg-[#FFFFFF]/95 border border-[#D6F0FF] rounded-xl px-2.5 py-1.5 sm:px-4 sm:py-3 shadow-sm max-w-[calc(100%-1.25rem)]">
@@ -1010,10 +1027,10 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
         )}
       </div>
 
-      {/* Dedicated Isolated WebGL Canvas Mount Ref */}
+      {/* Dedicated Isolated WebGL Canvas Mount Ref (absolute inset-0 prevents canvas buffer size from affecting parent layout) */}
       <div
         ref={canvasMountRef}
-        className="w-full h-full"
+        className="absolute inset-0 w-full h-full overflow-hidden"
         aria-label={`Interactive 3D procedural mountain with ${remainingUnits} units remaining`}
       />
 

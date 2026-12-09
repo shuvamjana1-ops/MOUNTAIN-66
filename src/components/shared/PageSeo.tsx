@@ -81,6 +81,8 @@ function setMetaTag(selector: string, attribute: string, value: string) {
   }
 }
 
+export const OFFICIAL_SITE_URL = 'https://mountain-66.shuvamjana1.workers.dev';
+
 export const PageSeo: React.FC = () => {
   const location = useLocation();
 
@@ -94,7 +96,7 @@ export const PageSeo: React.FC = () => {
     setMetaTag('meta[name="twitter:title"]', 'content', seo.title);
     setMetaTag('meta[name="twitter:description"]', 'content', seo.description);
 
-    const canonicalUrl = `${window.location.origin}${location.pathname}`;
+    const canonicalUrl = `${OFFICIAL_SITE_URL}${location.pathname}`;
     setMetaTag('link[rel="canonical"]', 'href', canonicalUrl);
     setMetaTag('meta[property="og:url"]', 'content', canonicalUrl);
   }, [location.pathname]);

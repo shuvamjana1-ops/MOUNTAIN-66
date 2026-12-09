@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://mountain-66.shuvamjana1.workers.dev/sitemap.xml

@@ -1,6 +1,8 @@
 # MOUNTAIN 66 — Interactive 3D Habit-Improvement Journey
 
-**One Day. One Step. One Mountain.**
+**Every Mountain Has A Summit. 66 steps towards a better version of yourself.**
+
+- **Live Web App (Cloudflare Workers)**: [https://mountain-66.shuvamjana1.workers.dev](https://mountain-66.shuvamjana1.workers.dev)
 
 MOUNTAIN 66 turns habit improvement into a persistent, visual 66-unit 3D mountain journey. When you create a habit challenge, a deterministic procedural 3D mountain is generated from your challenge seed.
 - **Goal Met (`success`)**: Removes **1 unit** from your mountain (never below 0) and increments your cumulative `successful_days`. When `remaining_units` reaches `0`, the mountain settles into a peaceful alpine valley and completes the challenge.
@@ -63,9 +65,9 @@ Configure the following in **Cloudflare Dashboard → Workers & Pages → mounta
 | `VITE_API_BASE_URL` | Optional Build Variable | Leave unset/empty for same-origin Cloudflare Pages Functions (`/api/*`), or set to an external Worker URL if hosting the Worker separately. |
 
 ### 4. Firebase Authorized Domains
-To allow Google Sign-In on your Cloudflare Pages deployment:
+To allow Google Sign-In on your Cloudflare deployment (`https://mountain-66.shuvamjana1.workers.dev`):
 1. Open the **Firebase Console → Authentication → Settings → Authorized domains**.
-2. Add your Cloudflare Pages production domain (e.g., `mountain-66.pages.dev`), any custom domain, and preview subdomain if needed.
+2. Add `mountain-66.shuvamjana1.workers.dev` (and any custom domain or preview subdomain if needed).
 
 ### 5. Database Schema Push / Migration
 Run Drizzle schema push or the SQL migration against your target PostgreSQL database before first use:
