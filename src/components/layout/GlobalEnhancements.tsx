@@ -21,12 +21,12 @@ export const GlobalEnhancements: React.FC = () => {
     return null;
   });
 
-  // Task 36: Capture UTM query params into sessionStorage on every route visit
+  // Capture UTM query params into sessionStorage on every route visit
   useEffect(() => {
     captureUtmFromCurrentUrl(location.search);
   }, [location.search]);
 
-  // Task 21 & 22: Update scroll progress bar and Back-to-Top visibility
+  // Update scroll progress bar and Back-to-Top visibility
   useEffect(() => {
     const handleScroll = () => {
       const scrollTop = window.scrollY || document.documentElement.scrollTop;
@@ -44,7 +44,7 @@ export const GlobalEnhancements: React.FC = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [location.pathname]);
 
-  // Task 35: Only initialize optional analytics once visitor explicitly accepts cookies
+  // Only initialize optional analytics once visitor explicitly accepts cookies
   useEffect(() => {
     if (cookieConsent === 'accepted' && typeof window !== 'undefined') {
       // TODO: Set VITE_ANALYTICS_ID in .env to enable production analytics after consent
@@ -81,7 +81,7 @@ export const GlobalEnhancements: React.FC = () => {
 
   return (
     <>
-      {/* Task 22: Scroll Progress Bar at the top of the viewport */}
+      {/* Scroll Progress Bar at the top of the viewport */}
       <div
         role="progressbar"
         aria-label="Page scroll progress"
@@ -92,55 +92,55 @@ export const GlobalEnhancements: React.FC = () => {
         className="fixed top-0 left-0 right-0 z-50 h-1 bg-transparent pointer-events-none"
       >
         <div
-          className="h-full bg-emerald-400 transition-all duration-150"
+          className="h-full bg-[#78C6FF] transition-all duration-150"
           style={{ width: `${scrollProgress}%` }}
         />
       </div>
 
-      {/* Floating Back-to-Top button */}
+      {/* Floating Back-to-Top button (positioned above mobile bottom nav) */}
       {showBackToTop && (
-        <div className="fixed bottom-5 right-4 z-40">
+        <div className="fixed bottom-20 md:bottom-6 right-4 z-40">
           <button
             type="button"
             onClick={scrollToTop}
             aria-label="Back to top"
             data-testid="back-to-top-btn"
-            className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-full bg-[#0D1520] hover:bg-slate-800 text-slate-100 border border-slate-700 shadow-lg text-xs font-mono font-semibold transition-colors cursor-pointer"
+            className="min-h-[48px] min-w-[48px] px-4 py-2 rounded-full bg-[#FFFFFF] hover:bg-[#EAF7FF] text-[#17324D] border border-[#D6F0FF] shadow-lg text-xs font-heading font-semibold transition-colors cursor-pointer"
           >
             ↑ Top
           </button>
         </div>
       )}
 
-      {/* Task 35: Cookie Consent Banner (Accept / Decline, gates analytics, links to Privacy Policy) */}
+      {/* Cookie Consent Banner (Accept / Decline, gates analytics, links to Privacy Policy) */}
       {cookieConsent === null && (
         <aside
           role="region"
           aria-label="Cookie Consent Banner"
           data-testid="cookie-consent-banner"
-          className="fixed bottom-4 left-4 right-4 md:right-auto md:max-w-lg z-50 bg-[#0D1520] border border-slate-700 rounded-xl p-4 shadow-2xl space-y-3"
+          className="fixed bottom-20 md:bottom-4 left-4 right-4 md:right-auto md:max-w-lg z-50 bg-[#FFFFFF] border border-[#D6F0FF] rounded-2xl p-4 shadow-2xl space-y-2"
         >
-          <div className="text-xs font-semibold text-white">
+          <div className="text-sm font-heading font-semibold text-[#17324D]">
             Privacy & Cookie Preferences
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            MOUNTAIN 66 uses essential storage for authentication and theme
+          <p className="text-xs text-[#405D75] leading-relaxed">
+            MOUNTAIN 66 uses essential storage for authentication and challenge
             preferences. Optional analytics scripts are never loaded unless you
             explicitly accept. Read our{' '}
             <Link
               to="/privacy"
-              className="text-emerald-400 hover:text-emerald-300 underline underline-offset-4"
+              className="text-[#287FC0] hover:text-[#17324D] font-semibold underline underline-offset-4"
             >
               Privacy & Cookie Policy
             </Link>
             .
           </p>
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => handleCookieChoice('declined')}
               data-testid="cookie-decline-btn"
-              className="min-h-[40px] px-3.5 py-1.5 text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+              className="min-h-[48px] px-4 py-2 text-xs font-semibold text-[#17324D] bg-[#EAF7FF] hover:bg-[#BCE7FF] border border-[#D6F0FF] rounded-xl transition-colors cursor-pointer"
             >
               Decline Optional
             </button>
@@ -148,7 +148,7 @@ export const GlobalEnhancements: React.FC = () => {
               type="button"
               onClick={() => handleCookieChoice('accepted')}
               data-testid="cookie-accept-btn"
-              className="min-h-[40px] px-3.5 py-1.5 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors cursor-pointer"
+              className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
             >
               Accept Cookies
             </button>

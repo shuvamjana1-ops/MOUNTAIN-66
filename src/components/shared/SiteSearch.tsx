@@ -127,7 +127,7 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
   };
 
   return (
-    <div className="space-y-3" data-testid="site-search-container">
+    <div className="space-y-4" data-testid="site-search-container">
       <div>
         <label htmlFor="site-search-input" className="sr-only">
           Search MOUNTAIN 66 pages, features, and FAQs
@@ -141,14 +141,14 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search pages, 66-unit rules, journaling, reminders, or FAQ..."
             data-testid="site-search-input"
-            className="w-full min-h-[44px] px-4 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-400"
+            className="w-full min-h-[48px] px-4 py-2 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-[15px] text-[#17324D] placeholder-[#58738A] focus:outline-none focus:border-[#287FC0]"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search query"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs text-slate-400 hover:text-white cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[40px] px-3 py-1 text-xs font-semibold text-[#287FC0] hover:text-[#17324D] cursor-pointer"
             >
               Clear
             </button>
@@ -160,20 +160,20 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
         <div
           role="status"
           data-testid="site-search-no-results"
-          className="p-4 rounded-lg bg-[#090E16] border border-slate-800 text-xs text-slate-300"
+          className="p-4 rounded-2xl bg-[#EAF7FF] border border-[#D6F0FF] text-xs text-[#405D75]"
         >
-          No results found for <strong>“{query}”</strong>. Try searching for{' '}
-          <span className="text-emerald-400 font-mono">check-in</span>,{' '}
-          <span className="text-emerald-400 font-mono">journal</span>,{' '}
-          <span className="text-emerald-400 font-mono">relapse</span>, or{' '}
-          <span className="text-emerald-400 font-mono">reminders</span>.
+          No results found for <strong className="text-[#17324D]">“{query}”</strong>. Try searching for{' '}
+          <span className="text-[#287FC0] font-semibold">check-in</span>,{' '}
+          <span className="text-[#287FC0] font-semibold">journal</span>,{' '}
+          <span className="text-[#287FC0] font-semibold">relapse</span>, or{' '}
+          <span className="text-[#287FC0] font-semibold">reminders</span>.
         </div>
       ) : (
         <ul
           role="listbox"
           aria-label="Site search results"
           data-testid="site-search-results"
-          className={`divide-y divide-slate-800/80 border border-slate-800 rounded-xl bg-[#090E16] overflow-y-auto ${
+          className={`divide-y divide-[#D6F0FF] border border-[#D6F0FF] rounded-2xl bg-[#FFFFFF] overflow-y-auto ${
             compact ? 'max-h-60' : 'max-h-80'
           }`}
         >
@@ -182,17 +182,17 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
               <button
                 type="button"
                 onClick={() => handleNavigate(item.path)}
-                className="w-full text-left p-3.5 hover:bg-slate-800/70 transition-colors flex flex-col gap-1 cursor-pointer"
+                className="w-full min-h-[56px] text-left p-4 hover:bg-[#EAF7FF] transition-colors flex flex-col gap-2 cursor-pointer"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-white">
+                  <span className="text-sm font-heading font-semibold text-[#17324D]">
                     {item.title}
                   </span>
-                  <span className="text-[11px] font-mono text-emerald-400 shrink-0">
+                  <span className="typo-label text-[#287FC0] shrink-0">
                     {item.category}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-[#405D75] leading-relaxed">
                   {item.summary}
                 </p>
               </button>

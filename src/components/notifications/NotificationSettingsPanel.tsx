@@ -114,42 +114,42 @@ export const NotificationSettingsPanel: React.FC<
     <section
       aria-label="Daily Check-in Notification Settings"
       data-testid="notification-settings-panel"
-      className="bg-[#0D1520] border border-slate-800 rounded-xl p-6 space-y-5"
+      className="mtn-card p-4 sm:p-6 space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="text-xs font-mono text-emerald-400">
+        <div className="space-y-2">
+          <div className="typo-label text-[#287FC0]">
             Supportive Check-in Reminders · Browser Push & In-App Service
           </div>
-          <h2 className="text-lg font-bold text-white mt-1">
+          <h2 className="typo-section-heading">
             Daily Reminder & Push Notification Settings
           </h2>
-          <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
+          <p className="typo-body text-[#405D75] max-w-2xl">
             Reminders trigger at your chosen local time using encouraging,
             non-shaming wording. Private habit names are never exposed in
             lock-screen push notifications.
           </p>
         </div>
 
-        <div className="text-xs font-mono text-slate-400 bg-[#090E16] border border-slate-800 rounded-lg px-3 py-2 tabular-nums">
+        <div className="typo-label text-[#58738A] bg-[#EAF7FF] border border-[#D6F0FF] rounded-xl px-4 py-2 tabular-nums">
           Local Time ({timezone}):{' '}
-          <strong className="text-slate-100">{currentLocalClock}</strong>
+          <strong className="text-[#17324D] font-bold">{currentLocalClock}</strong>
         </div>
       </div>
 
       {/* Browser Push Permission Status Bar */}
-      <div className="p-4 rounded-xl bg-[#090E16] border border-slate-800/90 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-0.5">
-          <div className="text-xs font-semibold text-slate-200">
+      <div className="p-4 rounded-2xl bg-[#EAF7FF] border border-[#D6F0FF] flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-[#17324D]">
             Browser Push Notification Channel:{' '}
             <span
               data-testid="push-permission-status"
-              className={`font-mono ${
+              className={`font-semibold ${
                 permission === 'granted'
-                  ? 'text-emerald-400'
+                  ? 'text-[#167A70]'
                   : permission === 'denied'
-                    ? 'text-amber-400'
-                    : 'text-slate-300'
+                    ? 'text-[#7A4B00]'
+                    : 'text-[#287FC0]'
               }`}
             >
               {permission === 'granted'
@@ -161,9 +161,9 @@ export const NotificationSettingsPanel: React.FC<
                     : 'OPT-IN AVAILABLE'}
             </span>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="typo-label text-[#58738A]">
             Sample message:{' '}
-            <span className="text-slate-300 italic">
+            <span className="text-[#17324D] italic">
               “{SUPPORTIVE_REMINDER_TEMPLATES[templateIndex].body}”
             </span>
           </p>
@@ -174,7 +174,7 @@ export const NotificationSettingsPanel: React.FC<
             <button
               type="button"
               onClick={handleRequestPermission}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="mtn-btn-primary min-h-[48px] px-4 rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               Enable Browser Push Permission
             </button>
@@ -183,7 +183,7 @@ export const NotificationSettingsPanel: React.FC<
             type="button"
             onClick={handleSendTestNotification}
             data-testid="send-test-notification-button"
-            className="px-3.5 py-2 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="mtn-btn-surface min-h-[48px] px-4 rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             Send Test Reminder Now
           </button>
@@ -196,22 +196,22 @@ export const NotificationSettingsPanel: React.FC<
           role="region"
           aria-label="Dispatched Notification Preview"
           data-testid="notification-preview-card"
-          className="p-4 rounded-xl bg-emerald-950/40 border border-emerald-700/80 flex items-start justify-between gap-4"
+          className="p-4 rounded-2xl bg-[#EAF7FF] border border-[#78C6FF] flex items-start justify-between gap-4"
         >
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-mono text-emerald-300">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 typo-label text-[#167A70] font-semibold">
               <span>{testPreview.title}</span>
               <span aria-hidden="true">·</span>
               <span>{testPreview.localTimeFormatted} Local</span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-100 leading-relaxed">
+            <p className="typo-body text-[#17324D]">
               {testPreview.body}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setTestPreview(null)}
-            className="text-xs text-slate-400 hover:text-white px-2 py-1 rounded cursor-pointer"
+            className="min-h-[48px] px-4 typo-label text-[#287FC0] hover:bg-[#BCE7FF] rounded-xl cursor-pointer"
           >
             Dismiss
           </button>
@@ -221,28 +221,28 @@ export const NotificationSettingsPanel: React.FC<
       {/* Form to configure schedule */}
       <form
         onSubmit={handleSaveReminderSettings}
-        className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end pt-2 border-t border-slate-800/80"
+        className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end pt-4 border-t border-[#D6F0FF]"
       >
-        <div className="md:col-span-4">
-          <label className="inline-flex items-center gap-2.5 text-sm font-medium text-slate-100 cursor-pointer">
+        <div className="md:col-span-4 space-y-2">
+          <label className="min-h-[48px] inline-flex items-center gap-2 text-sm font-semibold text-[#17324D] cursor-pointer">
             <input
               type="checkbox"
               checked={reminderEnabled}
               onChange={(e) => setReminderEnabled(e.target.checked)}
               data-testid="reminder-enabled-checkbox"
-              className="rounded border-slate-700 bg-[#090E16] text-emerald-500"
+              className="w-5 h-5 rounded border-[#9DD7FF] bg-[#FFFFFF] text-[#287FC0]"
             />
             <span>Enable Daily Check-in Reminder</span>
           </label>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="typo-label text-[#58738A]">
             Opt-in only. Quietly skipped if you already checked in today.
           </p>
         </div>
 
-        <div className="md:col-span-3">
+        <div className="md:col-span-3 space-y-2">
           <label
             htmlFor="panel-reminder-time"
-            className="block text-xs font-medium text-slate-300"
+            className="block typo-label text-[#17324D]"
           >
             Local Reminder Time
           </label>
@@ -252,15 +252,15 @@ export const NotificationSettingsPanel: React.FC<
             value={reminderTime}
             onChange={(e) => setReminderTime(e.target.value)}
             data-testid="reminder-time-input"
-            className="mt-1.5 w-full px-3 py-2 bg-[#090E16] border border-slate-700 rounded-lg text-xs text-white font-mono"
+            className="w-full min-h-[48px] px-4 py-2 bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl text-sm text-[#17324D] font-semibold"
           />
         </div>
 
         {!compact && (
-          <div className="md:col-span-3">
+          <div className="md:col-span-3 space-y-2">
             <label
               htmlFor="panel-reminder-tz"
-              className="block text-xs font-medium text-slate-300"
+              className="block typo-label text-[#17324D]"
             >
               IANA Timezone
             </label>
@@ -268,7 +268,7 @@ export const NotificationSettingsPanel: React.FC<
               id="panel-reminder-tz"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="mt-1.5 w-full px-3 py-2 bg-[#090E16] border border-slate-700 rounded-lg text-xs text-white"
+              className="w-full min-h-[48px] px-4 py-2 bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl text-sm text-[#17324D]"
             >
               {timezoneOptions.map((tz) => (
                 <option key={tz} value={tz}>
@@ -279,12 +279,18 @@ export const NotificationSettingsPanel: React.FC<
           </div>
         )}
 
-        <div className={compact ? 'md:col-span-5 flex justify-end' : 'md:col-span-2 flex justify-end'}>
+        <div
+          className={
+            compact
+              ? 'md:col-span-5 flex justify-end'
+              : 'md:col-span-2 flex justify-end'
+          }
+        >
           <button
             type="submit"
             disabled={saving}
             data-testid="save-reminder-settings-button"
-            className="w-full md:w-auto px-4 py-2 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="mtn-btn-primary w-full md:w-auto min-h-[48px] px-4 rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             {saving ? 'Saving...' : 'Save Reminder Schedule'}
           </button>
@@ -295,7 +301,7 @@ export const NotificationSettingsPanel: React.FC<
         <div
           role="status"
           data-testid="reminder-status-message"
-          className="text-xs text-emerald-300 bg-emerald-950/30 border border-emerald-800/60 rounded-lg px-3.5 py-2.5"
+          className="typo-label text-[#167A70] bg-[#E3F6F1] border border-[#9FE0CE] rounded-xl p-4"
         >
           {statusMessage}
         </div>

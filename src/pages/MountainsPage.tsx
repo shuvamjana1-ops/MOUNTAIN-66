@@ -45,27 +45,30 @@ export const MountainsPage: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
       <TopNav activeChallengeId={challenges[0]?.id} />
 
-      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-6 py-10 space-y-8">
-        <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-slate-800/80">
-          <div>
-            <div className="text-xs font-mono text-emerald-400">
+      <main
+        id="main-content"
+        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[#D6F0FF]">
+          <div className="space-y-2">
+            <div className="typo-label text-[#287FC0]">
               Your Mountain Range · Persisted Challenges
             </div>
-            <h1 className="text-3xl font-bold text-white mt-1">
+            <h1 className="typo-page-heading">
               Your 66-Unit Mountains
             </h1>
-            <p className="text-sm text-slate-300 mt-1">
+            <p className="typo-body">
               Each challenge generates a unique deterministic 3D terrain seeded
               to your habit journey.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <div
-              className="flex items-center gap-1 p-1 bg-[#0D1520] border border-slate-800 rounded-lg"
+              className="flex items-center gap-2 p-2 bg-[#EAF7FF] border border-[#D6F0FF] rounded-xl"
               role="group"
               aria-label="Filter Mountains by Status"
             >
@@ -80,10 +83,10 @@ export const MountainsPage: React.FC = () => {
                   key={key}
                   type="button"
                   onClick={() => setFilterStatus(key)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[40px] px-3 py-1.5 text-xs font-heading font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     filterStatus === key
-                      ? 'bg-emerald-500 text-slate-950 font-semibold'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-[#287FC0] text-[#FFFFFF] shadow-xs'
+                      : 'text-[#405D75] hover:bg-[#BCE7FF] hover:text-[#17324D]'
                   }`}
                 >
                   {label}
@@ -94,7 +97,7 @@ export const MountainsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/onboarding')}
-              className="px-4 py-2 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
             >
               Start New 66-Unit Mountain
             </button>
@@ -102,35 +105,35 @@ export const MountainsPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-pulse">
-            <div className="h-52 bg-slate-900 rounded-xl border border-slate-800" />
-            <div className="h-52 bg-slate-900 rounded-xl border border-slate-800" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
+            <div className="h-52 bg-[#EAF7FF] rounded-2xl border border-[#D6F0FF]" />
+            <div className="h-52 bg-[#EAF7FF] rounded-2xl border border-[#D6F0FF]" />
           </div>
         ) : error ? (
           <div
             role="alert"
-            className="p-6 bg-[#0D1520] border border-red-800 rounded-xl text-sm text-red-200"
+            className="p-4 mtn-card text-sm text-[#991B1B]"
           >
             {error}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-10 bg-[#0D1520] border border-slate-800 rounded-xl text-center">
-            <h2 className="text-lg font-bold text-white">
+          <div className="p-6 mtn-card text-center space-y-4">
+            <h2 className="typo-card-heading">
               No Mountains Found in This Filter
             </h2>
-            <p className="text-sm text-slate-400 mt-1">
+            <p className="typo-body">
               Create a new 66-unit challenge or switch the status filter above.
             </p>
             <button
               type="button"
               onClick={() => navigate('/onboarding')}
-              className="mt-5 px-4 py-2 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg cursor-pointer"
+              className="min-h-[48px] px-5 py-2.5 rounded-xl mtn-btn-primary cursor-pointer"
             >
               Create 66-Unit Challenge
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filtered.map((c) => {
               const progress = calculateProgressMetrics(
                 c.remainingUnits,
@@ -139,81 +142,81 @@ export const MountainsPage: React.FC = () => {
               return (
                 <div
                   key={c.id}
-                  className="bg-[#0D1520] border border-slate-800 rounded-xl p-6 flex flex-col justify-between space-y-5"
+                  className="mtn-card p-4 sm:p-6 flex flex-col justify-between space-y-4"
                 >
-                  <div>
-                    <div className="flex items-center justify-between text-xs font-mono text-slate-400 tabular-nums">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between typo-label font-stats">
                       <span>
                         Started {c.startDate} · {c.timezone}
                       </span>
                       <span
                         className={
                           c.status === 'completed'
-                            ? 'text-emerald-400 font-semibold'
-                            : 'text-slate-300'
+                            ? 'text-[#167A70] font-semibold'
+                            : 'text-[#287FC0] font-semibold'
                         }
                       >
-                        {c.status.toUpperCase()}
+                        {c.status === 'completed' ? 'Completed' : 'Active'}
                       </span>
                     </div>
 
-                    <h2 className="text-xl font-bold text-white mt-1.5">
+                    <h2 className="typo-section-heading">
                       {c.habit?.name || 'Mountain Challenge'}
                     </h2>
                     {c.habit?.successCriteria && (
-                      <p className="text-xs text-slate-300 mt-1">
+                      <p className="text-xs text-[#405D75] leading-relaxed">
                         Criteria: {c.habit.successCriteria}
                       </p>
                     )}
                   </div>
 
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-3 gap-3 text-xs bg-[#090E16] p-3.5 rounded-lg border border-slate-800/80">
-                      <div>
-                        <span className="text-slate-400 block">
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-3 gap-2 text-xs bg-[#F5FBFF] p-4 rounded-2xl border border-[#D6F0FF]">
+                      <div className="space-y-1">
+                        <span className="typo-label block">
                           Remaining Units
                         </span>
-                        <span className="text-base font-bold text-white font-mono tabular-nums">
+                        <span className="text-xl font-extrabold text-[#17324D] font-stats">
                           {c.remainingUnits} / {c.initialUnits}
                         </span>
                       </div>
-                      <div>
-                        <span className="text-slate-400 block">
+                      <div className="space-y-1">
+                        <span className="typo-label block">
                           Successful Days
                         </span>
-                        <span className="text-base font-bold text-emerald-400 font-mono tabular-nums">
+                        <span className="text-xl font-extrabold text-[#167A70] font-stats">
                           {c.successfulDays}
                         </span>
                       </div>
-                      <div>
-                        <span className="text-slate-400 block">Setbacks</span>
-                        <span className="text-base font-bold text-amber-400 font-mono tabular-nums">
+                      <div className="space-y-1">
+                        <span className="typo-label block">Setbacks</span>
+                        <span className="text-xl font-extrabold text-[#17324D] font-stats">
                           {c.relapseCount}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                      <span className="text-xs font-mono text-slate-400 tabular-nums">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="typo-label font-stats">
                         Net Progress: {progress.netProgressPercent}% · Seed{' '}
                         {c.terrainSeed.slice(0, 10)}
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link
                           to={`/dashboard?challengeId=${c.id}`}
-                          className="px-3.5 py-1.5 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors"
+                          className="min-h-[48px] inline-flex items-center px-4 py-2 rounded-xl mtn-btn-primary"
                         >
                           Open 3D Mountain
                         </Link>
                         <Link
                           to={`/history/${c.id}`}
-                          className="px-3 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+                          className="min-h-[48px] inline-flex items-center px-4 py-2 rounded-xl mtn-btn-surface"
                         >
                           History
                         </Link>
                         <Link
                           to={`/analytics/${c.id}`}
-                          className="px-3 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+                          className="min-h-[48px] inline-flex items-center px-4 py-2 rounded-xl mtn-btn-surface"
                         >
                           Analytics
                         </Link>

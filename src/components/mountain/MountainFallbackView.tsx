@@ -33,27 +33,27 @@ export const MountainFallbackView: React.FC<MountainFallbackViewProps> = ({
   return (
     <div
       data-testid="mountain-webgl-fallback"
-      className="relative w-full h-full min-h-[380px] bg-[#0B121B] border border-slate-800/80 rounded-xl overflow-hidden flex flex-col justify-between p-6 select-none"
+      className="relative w-full h-full min-h-[380px] bg-[#FFFFFF] border border-[#D6F0FF] rounded-2xl overflow-hidden flex flex-col justify-between p-6 select-none shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-4 z-10">
         <div>
-          <div className="text-xs font-medium text-emerald-400 tracking-wide">
+          <div className="typo-label text-[#287FC0]">
             Topographic Contour Fallback · Seed {seed.slice(0, 10)}
           </div>
-          <h3 className="text-lg font-semibold text-slate-100 mt-0.5">
+          <h3 className="typo-card-heading mt-0.5">
             {profile.isCompletedValley
               ? 'Valley of Completion Reached (0 Units Remaining)'
               : `${remainingUnits} of ${initialUnits} Mountain Units Remaining`}
           </h3>
           {reason && (
-            <p className="text-xs text-slate-400 mt-1 max-w-xl">{reason}</p>
+            <p className="typo-label mt-1 max-w-xl">{reason}</p>
           )}
         </div>
         {onRetryWebGL && (
           <button
             type="button"
             onClick={onRetryWebGL}
-            className="px-3.5 py-2 text-xs font-medium text-slate-200 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="mtn-btn-primary px-4 py-2 rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
           >
             Switch to 3D Terrain View
           </button>
@@ -61,7 +61,7 @@ export const MountainFallbackView: React.FC<MountainFallbackViewProps> = ({
       </div>
 
       {/* Deterministic SVG Mountain Silhouette that scales geometrically with remaining_units */}
-      <div className="relative flex-1 flex items-center justify-center my-2">
+      <div className="relative flex-1 flex items-center justify-center my-3">
         <svg
           viewBox="0 0 600 260"
           className="w-full h-full max-h-[260px]"
@@ -70,20 +70,27 @@ export const MountainFallbackView: React.FC<MountainFallbackViewProps> = ({
         >
           <defs>
             <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0D1622" />
-              <stop offset="100%" stopColor="#162432" />
+              <stop offset="0%" stopColor="#BCE7FF" />
+              <stop offset="60%" stopColor="#D6F0FF" />
+              <stop offset="100%" stopColor="#EAF7FF" />
             </linearGradient>
             <linearGradient id="mtnBody" x1="0" y1="0" x2="0" y2="1">
               <stop
                 offset="0%"
-                stopColor={profile.isCompletedValley ? '#34D399' : '#E2E8F0'}
+                stopColor={profile.isCompletedValley ? '#329B6B' : '#FFFFFF'}
               />
-              <stop offset="35%" stopColor="#475569" />
-              <stop offset="100%" stopColor="#1E293B" />
+              <stop offset="32%" stopColor="#6D879C" />
+              <stop offset="72%" stopColor="#3B7A57" />
+              <stop offset="100%" stopColor="#2A5E41" />
             </linearGradient>
           </defs>
 
-          <rect width="600" height="260" rx="8" fill="url(#skyGrad)" />
+          <rect width="600" height="260" rx="12" fill="url(#skyGrad)" />
+
+          {/* Soft cloud silhouettes */}
+          <ellipse cx="135" cy="52" rx="42" ry="14" fill="#FFFFFF" opacity="0.85" />
+          <ellipse cx="160" cy="48" rx="30" ry="12" fill="#F5FBFF" opacity="0.9" />
+          <ellipse cx="455" cy="64" rx="48" ry="15" fill="#FFFFFF" opacity="0.85" />
 
           {/* Horizon elevation grid lines */}
           {[60, 100, 140, 180, 220].map((yLine, idx) => (
@@ -93,16 +100,17 @@ export const MountainFallbackView: React.FC<MountainFallbackViewProps> = ({
                 y1={yLine}
                 x2="576"
                 y2={yLine}
-                stroke="#1E293B"
+                stroke="#9DD7FF"
                 strokeDasharray="4 4"
                 strokeWidth="1"
               />
               <text
                 x="30"
                 y={yLine - 4}
-                fill="#64748B"
-                fontSize="10"
-                fontFamily="monospace"
+                fill="#405D75"
+                fontSize="11"
+                fontFamily="Plus Jakarta Sans, sans-serif"
+                fontWeight="600"
               >
                 {Math.round((5 - idx) * 16.5)}u
               </text>
@@ -115,8 +123,8 @@ export const MountainFallbackView: React.FC<MountainFallbackViewProps> = ({
               230,
               peakY + 35,
             )} L 410 ${Math.min(230, rightShoulderY + 20)} L 580 235 Z`}
-            fill="#152230"
-            opacity="0.85"
+            fill="#9DD7FF"
+            opacity="0.65"
           />
 
           {/* Primary mountain geometry scaled by remaining_units */}
@@ -129,7 +137,7 @@ export const MountainFallbackView: React.FC<MountainFallbackViewProps> = ({
                   } L 300 ${peakY} L 375 ${rightShoulderY + 12} L 430 ${rightShoulderY} L 555 235 Z`
             }
             fill="url(#mtnBody)"
-            stroke="#64748B"
+            stroke="#58738A"
             strokeWidth="1.5"
           />
 
@@ -140,8 +148,8 @@ export const MountainFallbackView: React.FC<MountainFallbackViewProps> = ({
                 (232 + peakY) / 2,
               )} 300 ${peakY}`}
               fill="none"
-              stroke="#F59E0B"
-              strokeWidth="2"
+              stroke="#FFFFFF"
+              strokeWidth="2.5"
               strokeDasharray="5 4"
             />
           )}
@@ -150,15 +158,18 @@ export const MountainFallbackView: React.FC<MountainFallbackViewProps> = ({
           <circle
             cx="300"
             cy={profile.isCompletedValley ? 220 : peakY}
-            r="5"
-            fill="#F59E0B"
+            r="5.5"
+            fill="#287FC0"
+            stroke="#FFFFFF"
+            strokeWidth="2"
           />
           <text
             x="312"
             y={(profile.isCompletedValley ? 220 : peakY) + 4}
-            fill="#F8FAFC"
+            fill="#17324D"
             fontSize="11"
-            fontFamily="monospace"
+            fontFamily="Plus Jakarta Sans, sans-serif"
+            fontWeight="700"
           >
             {profile.isCompletedValley
               ? 'Valley Floor (0u)'
@@ -168,28 +179,28 @@ export const MountainFallbackView: React.FC<MountainFallbackViewProps> = ({
       </div>
 
       {/* Bottom telemetry summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-slate-800/80 text-xs">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#D6F0FF] text-xs">
         <div>
-          <span className="text-slate-400 block">Remaining Units</span>
-          <span className="text-slate-100 font-mono text-sm font-semibold tabular-nums">
+          <span className="typo-label block">Remaining Units</span>
+          <span className="text-[#17324D] font-stats text-base font-bold">
             {remainingUnits} / {initialUnits}
           </span>
         </div>
         <div>
-          <span className="text-slate-400 block">Net Progress</span>
-          <span className="text-emerald-400 font-mono text-sm font-semibold tabular-nums">
+          <span className="typo-label block">Net Progress</span>
+          <span className="text-[#167A70] font-stats text-base font-bold">
             {progress.netProgressPercent}%
           </span>
         </div>
         <div>
-          <span className="text-slate-400 block">Successful Days</span>
-          <span className="text-slate-100 font-mono text-sm font-semibold tabular-nums">
+          <span className="typo-label block">Successful Days</span>
+          <span className="text-[#17324D] font-stats text-base font-bold">
             {successfulDays}
           </span>
         </div>
         <div>
-          <span className="text-slate-400 block">Setbacks Logged</span>
-          <span className="text-amber-400 font-mono text-sm font-semibold tabular-nums">
+          <span className="typo-label block">Setbacks Logged</span>
+          <span className="text-[#58738A] font-stats text-base font-bold">
             {relapseCount}
           </span>
         </div>

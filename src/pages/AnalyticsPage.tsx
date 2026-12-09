@@ -72,11 +72,11 @@ export const AnalyticsPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
         <TopNav activeChallengeId={challengeId} />
-        <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-12 animate-pulse">
-          <div className="h-8 w-64 bg-slate-800 rounded mb-6" />
-          <div className="h-80 bg-slate-900 rounded-xl border border-slate-800" />
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 animate-pulse space-y-6">
+          <div className="h-8 w-64 bg-[#D6F0FF] rounded-xl" />
+          <div className="h-80 bg-[#EAF7FF] rounded-2xl border border-[#D6F0FF]" />
         </main>
       </div>
     );
@@ -84,16 +84,16 @@ export const AnalyticsPage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
         <TopNav activeChallengeId={challengeId} />
-        <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-12">
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-8">
-            <h1 className="text-xl font-bold text-white">
+        <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6">
+          <div className="mtn-card p-6 space-y-4">
+            <h1 className="typo-section-heading">
               {error || 'No Analytics Data Found'}
             </h1>
             <Link
               to="/dashboard"
-              className="inline-block mt-4 px-4 py-2 text-xs font-semibold text-slate-950 bg-emerald-400 rounded-lg"
+              className="min-h-[48px] inline-flex items-center px-4 py-2 rounded-xl mtn-btn-primary"
             >
               Return to Dashboard
             </Link>
@@ -106,19 +106,22 @@ export const AnalyticsPage: React.FC = () => {
   const { challenge, achievements, analytics } = data;
 
   return (
-    <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
       <TopNav activeChallengeId={challenge.id} />
 
-      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-6 py-10 space-y-8">
-        <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-slate-800/80">
-          <div>
-            <div className="text-xs font-mono text-emerald-400">
+      <main
+        id="main-content"
+        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[#D6F0FF]">
+          <div className="space-y-2">
+            <div className="typo-label text-[#287FC0]">
               Mountain Telemetry & Streak Separation
             </div>
-            <h1 className="text-3xl font-bold text-white mt-1">
+            <h1 className="typo-page-heading">
               {challenge.habit?.name} — Journey Analytics
             </h1>
-            <p className="text-sm text-slate-300 mt-1 max-w-2xl">
+            <p className="typo-body max-w-2xl">
               Consecutive streaks and overall mountain progress are tracked
               independently. A broken streak never resets your mountain units or
               cumulative successful days.
@@ -127,73 +130,73 @@ export const AnalyticsPage: React.FC = () => {
 
           <Link
             to={`/dashboard?challengeId=${challenge.id}`}
-            className="px-4 py-2 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg whitespace-nowrap shrink-0"
+            className="min-h-[48px] inline-flex items-center px-4 py-2 rounded-xl mtn-btn-primary whitespace-nowrap shrink-0"
           >
             Back to 3D Mountain
           </Link>
         </div>
 
-        {/* 6-Metric Summary Grid */}
+        {/* 6-Metric Summary Grid with Large Plus Jakarta Sans Statistics */}
         <section
           aria-label="Analytics Key Metrics"
           className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4"
         >
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-4">
-            <div className="text-xs text-slate-400">Remaining Units</div>
-            <div className="text-2xl font-bold text-white font-mono tabular-nums mt-1">
+          <div className="mtn-card p-4 space-y-2">
+            <div className="typo-label">Remaining Units</div>
+            <div className="text-3xl font-extrabold text-[#17324D] font-stats">
               {analytics.remainingUnits}u
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
+            <div className="typo-label">
               From {analytics.initialUnits}u initial
             </div>
           </div>
 
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-4">
-            <div className="text-xs text-slate-400">Successful Days</div>
-            <div className="text-2xl font-bold text-emerald-400 font-mono tabular-nums mt-1">
+          <div className="mtn-card p-4 space-y-2">
+            <div className="typo-label">Successful Days</div>
+            <div className="text-3xl font-extrabold text-[#167A70] font-stats">
               {analytics.successfulDays}
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
+            <div className="typo-label">
               Cumulative total
             </div>
           </div>
 
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-4">
-            <div className="text-xs text-slate-400">Reported Setbacks</div>
-            <div className="text-2xl font-bold text-amber-400 font-mono tabular-nums mt-1">
+          <div className="mtn-card p-4 space-y-2">
+            <div className="typo-label">Reported Setbacks</div>
+            <div className="text-3xl font-extrabold text-[#17324D] font-stats">
               {analytics.relapseCount}
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
+            <div className="typo-label">
               +1 unit per event
             </div>
           </div>
 
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-4">
-            <div className="text-xs text-slate-400">Calendar Duration</div>
-            <div className="text-2xl font-bold text-white font-mono tabular-nums mt-1">
+          <div className="mtn-card p-4 space-y-2">
+            <div className="typo-label">Calendar Duration</div>
+            <div className="text-3xl font-extrabold text-[#17324D] font-stats">
               {analytics.calendarDurationDays}d
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
+            <div className="typo-label">
               {analytics.missedDaysCount} unlogged day(s)
             </div>
           </div>
 
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-4">
-            <div className="text-xs text-slate-400">Current Success Streak</div>
-            <div className="text-2xl font-bold text-white font-mono tabular-nums mt-1">
+          <div className="mtn-card p-4 space-y-2">
+            <div className="typo-label">Current Success Streak</div>
+            <div className="text-3xl font-extrabold text-[#287FC0] font-stats">
               {analytics.currentSuccessStreak}d
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
+            <div className="typo-label">
               Consecutive daily goals
             </div>
           </div>
 
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-4">
-            <div className="text-xs text-slate-400">Longest Success Streak</div>
-            <div className="text-2xl font-bold text-emerald-400 font-mono tabular-nums mt-1">
+          <div className="mtn-card p-4 space-y-2">
+            <div className="typo-label">Longest Success Streak</div>
+            <div className="text-3xl font-extrabold text-[#167A70] font-stats">
               {analytics.longestSuccessStreak}d
             </div>
-            <div className="text-[11px] text-slate-400 mt-1">
+            <div className="typo-label">
               Personal best run
             </div>
           </div>
@@ -202,19 +205,19 @@ export const AnalyticsPage: React.FC = () => {
         {/* Recharts Elevation Profile Over Time */}
         <section
           aria-label="Mountain Units Elevation Chart"
-          className="bg-[#0D1520] border border-slate-800 rounded-xl p-6"
+          className="mtn-card p-4 sm:p-6 space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <div>
-              <h2 className="text-lg font-bold text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-1">
+              <h2 className="typo-section-heading">
                 Remaining Mountain Units Over Time
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="typo-label">
                 Tracks your mountain elevation from 66 initial units toward the
                 0-unit valley of completion.
               </p>
             </div>
-            <div className="text-xs font-mono text-emerald-400 tabular-nums">
+            <div className="text-sm font-stats font-bold text-[#287FC0]">
               Net Progress: {analytics.netProgressPercent}%
             </div>
           </div>
@@ -233,36 +236,37 @@ export const AnalyticsPage: React.FC = () => {
                     x2="0"
                     y2="1"
                   >
-                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="#10B981" stopOpacity={0.02} />
+                    <stop offset="5%" stopColor="#78C6FF" stopOpacity={0.55} />
+                    <stop offset="95%" stopColor="#D6F0FF" stopOpacity={0.1} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D6F0FF" />
                 <XAxis
                   dataKey="date"
-                  stroke="#64748B"
-                  tick={{ fill: '#94A3B8', fontSize: 11 }}
+                  stroke="#58738A"
+                  tick={{ fill: '#58738A', fontSize: 11 }}
                 />
                 <YAxis
-                  stroke="#64748B"
-                  tick={{ fill: '#94A3B8', fontSize: 11 }}
+                  stroke="#58738A"
+                  tick={{ fill: '#58738A', fontSize: 11 }}
                   domain={[0, 'auto']}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0B121B',
-                    borderColor: '#334155',
-                    borderRadius: '8px',
+                    backgroundColor: '#FFFFFF',
+                    borderColor: '#D6F0FF',
+                    borderRadius: '12px',
                     fontSize: '12px',
-                    color: '#F8FAFC',
+                    color: '#17324D',
+                    boxShadow: '0 8px 24px rgba(23, 50, 77, 0.08)',
                   }}
                 />
                 <Area
                   type="monotone"
                   dataKey="remainingUnits"
                   name="Remaining Units"
-                  stroke="#34D399"
-                  strokeWidth={2}
+                  stroke="#287FC0"
+                  strokeWidth={2.5}
                   fill="url(#mountainUnitsGrad)"
                 />
               </AreaChart>
@@ -271,15 +275,16 @@ export const AnalyticsPage: React.FC = () => {
         </section>
 
         {/* Non-Punitive Achievement Badges */}
-        <section className="bg-[#0D1520] border border-slate-800 rounded-xl p-6">
-          <h2 className="text-lg font-bold text-white">
-            Non-Punitive Milestone Badges (7 · 14 · 30 · 45 · 66 Successful Days)
-          </h2>
-          <p className="text-xs text-slate-400 mt-1 mb-5">
-            Each badge reflects cumulative successful days logged on this
-            challenge. Reaching a milestone does not guarantee permanent habit
-            change—it honors the days you showed up.
-          </p>
+        <section className="mtn-card p-4 sm:p-6 space-y-4">
+          <div className="space-y-1">
+            <h2 className="typo-section-heading">
+              Non-Punitive Milestone Badges (7 · 14 · 30 · 45 · 66 Successful Days)
+            </h2>
+            <p className="typo-label">
+              Each badge reflects cumulative successful days logged on this
+              challenge. Reaching a milestone honors the days you showed up.
+            </p>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {ACHIEVEMENT_MILESTONES.map((m) => {
@@ -295,26 +300,26 @@ export const AnalyticsPage: React.FC = () => {
               return (
                 <div
                   key={m.type}
-                  className={`p-4 rounded-xl border ${
+                  className={`p-4 rounded-2xl border space-y-2 ${
                     isUnlocked
-                      ? 'bg-emerald-950/30 border-emerald-700/70'
-                      : 'bg-[#090E16] border-slate-800 opacity-75'
+                      ? 'bg-[#EAF7FF] border-[#78C6FF]'
+                      : 'bg-[#F5FBFF] border-[#D6F0FF]'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs font-mono">
+                  <div className="flex items-center justify-between text-xs font-heading font-semibold">
                     <span
                       className={
-                        isUnlocked ? 'text-emerald-400' : 'text-slate-500'
+                        isUnlocked ? 'text-[#167A70]' : 'text-[#829BAD]'
                       }
                     >
-                      {isUnlocked ? '✓ EARNED' : 'IN PROGRESS'}
+                      {isUnlocked ? '✓ Earned' : 'In Progress'}
                     </span>
-                    <span className="text-slate-400">{m.subtitle}</span>
+                    <span className="text-[#58738A]">{m.subtitle}</span>
                   </div>
-                  <h3 className="text-sm font-semibold text-white mt-1.5">
+                  <h3 className="typo-card-heading">
                     {m.title}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  <p className="typo-label text-[#405D75]">
                     {m.measurementRule}
                   </p>
                 </div>

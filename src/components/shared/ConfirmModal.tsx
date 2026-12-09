@@ -68,14 +68,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
   const confirmStyles =
     variant === 'danger'
-      ? 'bg-red-600 hover:bg-red-500 text-white'
+      ? 'bg-[#C83E3B] hover:bg-[#AD2F2C] text-[#FFFFFF] border border-[#C83E3B]'
       : variant === 'amber'
-        ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
-        : 'bg-emerald-400 hover:bg-emerald-300 text-slate-950';
+        ? 'bg-[#D97706] hover:bg-[#B45309] text-[#FFFFFF] border border-[#D97706]'
+        : 'mtn-btn-primary';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17324D]/45 backdrop-blur-xs"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isLoading) {
@@ -90,29 +90,29 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         aria-labelledby="confirm-modal-title"
         aria-describedby="confirm-modal-desc"
         data-testid="accessible-confirm-modal"
-        className="w-full max-w-md bg-[#0D1520] border border-slate-700 rounded-xl p-6 shadow-2xl space-y-4"
+        className="w-full max-w-md bg-[#FFFFFF] border border-[#D6F0FF] rounded-2xl p-4 sm:p-6 shadow-2xl space-y-4"
       >
         <h2
           id="confirm-modal-title"
-          className="text-lg font-bold text-white"
+          className="typo-card-heading"
         >
           {title}
         </h2>
         <p
           id="confirm-modal-desc"
-          className="text-sm text-slate-300 leading-relaxed"
+          className="typo-body"
         >
           {description}
         </p>
 
-        <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
           <button
             ref={cancelBtnRef}
             type="button"
             disabled={isLoading}
             onClick={onCancel}
             data-testid="confirm-modal-cancel-btn"
-            className="min-h-[44px] px-4 py-2 text-xs font-semibold text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+            className="min-h-[48px] px-4 py-2 text-sm font-semibold text-[#17324D] bg-[#EAF7FF] hover:bg-[#BCE7FF] border border-[#D6F0FF] rounded-xl transition-colors cursor-pointer"
           >
             {cancelLabel}
           </button>
@@ -121,12 +121,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             disabled={isLoading}
             onClick={onConfirm}
             data-testid="confirm-modal-confirm-btn"
-            className={`min-h-[44px] px-4 py-2 text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 ${confirmStyles}`}
+            className={`min-h-[48px] px-4 py-2 text-sm font-semibold rounded-xl transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 ${confirmStyles}`}
           >
             {isLoading && (
               <span
                 aria-hidden="true"
-                className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin"
+                className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"
               />
             )}
             <span>{isLoading ? 'Processing...' : confirmLabel}</span>

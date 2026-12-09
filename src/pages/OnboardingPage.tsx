@@ -75,54 +75,54 @@ export const OnboardingPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
       <TopNav />
 
       <main
         id="main-content"
-        className="flex-1 max-w-4xl w-full mx-auto px-6 py-10"
+        className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6"
       >
-        <div className="mb-8">
-          <div className="text-xs font-mono text-emerald-400">
+        <div className="space-y-2">
+          <div className="typo-label text-[#287FC0]">
             Challenge Onboarding · 66 Initial Mountain Units
           </div>
-          <h1 className="text-3xl font-bold text-white mt-1.5">
+          <h1 className="typo-page-heading">
             Define Your 66-Unit Mountain Challenge
           </h1>
-          <p className="text-sm text-slate-300 mt-2 max-w-2xl leading-relaxed">
+          <p className="typo-body max-w-2xl">
             Set a clear, unmistakable daily standard so you always know at the
-            end of the day whether you met your goal or experienced a setback.
+            end of the day whether you stayed on track or experienced a setback.
           </p>
         </div>
 
         {/* Explanation of the Three Day States before starting */}
         <section
           aria-label="How daily check-ins affect your mountain"
-          className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8"
+          className="grid grid-cols-1 md:grid-cols-3 gap-4"
         >
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-4">
-            <div className="text-xs font-mono text-emerald-400">
-              1 · Successful Day (-1 Unit)
+          <div className="mtn-card p-4 space-y-2">
+            <div className="typo-label text-[#167A70] font-semibold">
+              1 · Stayed on Track (-1 Unit)
             </div>
-            <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+            <p className="text-xs text-[#405D75] leading-relaxed">
               Removes 1 unit from your mountain (never below 0) and adds 1 to
               your cumulative successful days.
             </p>
           </div>
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-4">
-            <div className="text-xs font-mono text-amber-400">
-              2 · Reported Setback (+1 Unit)
+          <div className="mtn-card p-4 space-y-2">
+            <div className="typo-label text-[#58738A] font-semibold">
+              2 · Had a Setback (+1 Unit)
             </div>
-            <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+            <p className="text-xs text-[#405D75] leading-relaxed">
               Adds 1 unit to your mountain and increments your setback count,
               without ever erasing your past successful days.
             </p>
           </div>
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-4">
-            <div className="text-xs font-mono text-slate-400">
+          <div className="mtn-card p-4 space-y-2">
+            <div className="typo-label text-[#287FC0] font-semibold">
               3 · No Check-in (0 Change)
             </div>
-            <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+            <p className="text-xs text-[#405D75] leading-relaxed">
               Missed days remain marked as “No check-in” on your calendar and do
               not automatically count as a relapse.
             </p>
@@ -132,35 +132,35 @@ export const OnboardingPage: React.FC = () => {
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className="bg-[#0D1520] border border-slate-800 rounded-xl p-6 sm:p-8 space-y-6"
+          className="mtn-card p-4 sm:p-6 space-y-6"
         >
           <UtmHiddenFields />
 
           {serverError && (
             <div
               role="alert"
-              className="p-3.5 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200"
+              className="p-4 rounded-2xl bg-[#FFF5F5] border border-[#FCA5A5] text-xs text-[#991B1B] space-y-1"
             >
-              <strong className="font-semibold block mb-0.5">
+              <strong className="font-semibold block">
                 Unable to Create Challenge:
               </strong>
-              {serverError}
+              <span>{serverError}</span>
             </div>
           )}
 
           {createdSuccessMsg && (
             <div
               role="status"
-              className="p-3.5 rounded-lg bg-emerald-950/60 border border-emerald-700 text-xs text-emerald-200"
+              className="p-4 rounded-2xl bg-[#EAF7FF] border border-[#78C6FF] text-xs font-medium text-[#167A70]"
             >
               {createdSuccessMsg}
             </div>
           )}
 
-          <div>
+          <div className="space-y-2">
             <label
               htmlFor="habit-name"
-              className="block text-sm font-semibold text-slate-100"
+              className="block text-sm font-heading font-semibold text-[#17324D]"
             >
               Habit or Challenge Name
             </label>
@@ -171,27 +171,27 @@ export const OnboardingPage: React.FC = () => {
               aria-describedby={errors.name ? 'habit-name-error' : undefined}
               placeholder="e.g., No Late-Night Sugar, Mindful Screen Sunset, Daily 30m Walk"
               {...register('name')}
-              className="mt-2 w-full min-h-[44px] px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+              className="w-full min-h-[48px] px-4 py-2 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-[15px] text-[#17324D] placeholder-[#58738A] focus:outline-none focus:border-[#287FC0]"
             />
             {errors.name && (
               <p
                 id="habit-name-error"
                 role="alert"
-                className="text-xs text-red-400 mt-1.5"
+                className="text-xs font-medium text-[#991B1B]"
               >
                 {errors.name.message}
               </p>
             )}
           </div>
 
-          <div>
+          <div className="space-y-2">
             <label
               htmlFor="success-criteria"
-              className="block text-sm font-semibold text-slate-100"
+              className="block text-sm font-heading font-semibold text-[#17324D]"
             >
               What counts as a successful day?
             </label>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="typo-label">
               Write an observable daily rule so there is zero ambiguity at
               check-in time.
             </p>
@@ -204,23 +204,23 @@ export const OnboardingPage: React.FC = () => {
               }
               placeholder="e.g., No refined sweets after dinner and kitchen closed by 9:00 PM."
               {...register('successCriteria')}
-              className="mt-2 w-full px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+              className="w-full min-h-[72px] p-4 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-[15px] text-[#17324D] placeholder-[#58738A] focus:outline-none focus:border-[#287FC0]"
             />
             {errors.successCriteria && (
               <p
                 id="success-criteria-error"
                 role="alert"
-                className="text-xs text-red-400 mt-1.5"
+                className="text-xs font-medium text-[#991B1B]"
               >
                 {errors.successCriteria.message}
               </p>
             )}
           </div>
 
-          <div>
+          <div className="space-y-2">
             <label
               htmlFor="habit-description"
-              className="block text-sm font-semibold text-slate-100"
+              className="block text-sm font-heading font-semibold text-[#17324D]"
             >
               Personal Motivation / Notes (Optional)
             </label>
@@ -233,28 +233,28 @@ export const OnboardingPage: React.FC = () => {
               }
               placeholder="Why this mountain matters to you right now..."
               {...register('description')}
-              className="mt-2 w-full min-h-[44px] px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+              className="w-full min-h-[48px] px-4 py-2 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-[15px] text-[#17324D] placeholder-[#58738A] focus:outline-none focus:border-[#287FC0]"
             />
             {errors.description && (
               <p
                 id="habit-description-error"
                 role="alert"
-                className="text-xs text-red-400 mt-1.5"
+                className="text-xs font-medium text-[#991B1B]"
               >
                 {errors.description.message}
               </p>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-slate-800/80">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-[#D6F0FF]">
+            <div className="space-y-2">
               <label
                 htmlFor="challenge-timezone"
-                className="block text-sm font-semibold text-slate-100"
+                className="block text-sm font-heading font-semibold text-[#17324D]"
               >
                 Challenge Timezone (IANA)
               </label>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="typo-label">
                 Determines your local midnight boundary for daily check-ins.
               </p>
               <select
@@ -264,7 +264,7 @@ export const OnboardingPage: React.FC = () => {
                   errors.timezone ? 'challenge-timezone-error' : undefined
                 }
                 {...register('timezone')}
-                className="mt-2 w-full min-h-[44px] px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-emerald-400"
+                className="w-full min-h-[48px] px-4 py-2 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-[15px] text-[#17324D] focus:outline-none focus:border-[#287FC0]"
               >
                 {timezoneOptions.map((tz) => (
                   <option key={tz} value={tz}>
@@ -276,26 +276,26 @@ export const OnboardingPage: React.FC = () => {
                 <p
                   id="challenge-timezone-error"
                   role="alert"
-                  className="text-xs text-red-400 mt-1.5"
+                  className="text-xs font-medium text-[#991B1B]"
                 >
                   {errors.timezone.message}
                 </p>
               )}
             </div>
 
-            <div>
-              <span className="block text-sm font-semibold text-slate-100">
+            <div className="space-y-2">
+              <span className="block text-sm font-heading font-semibold text-[#17324D]">
                 Daily Check-in Reminder (Optional)
               </span>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="typo-label">
                 Uses neutral wording (“Your daily check-in is ready”).
               </p>
-              <div className="mt-3 flex items-center gap-4">
-                <label className="inline-flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="min-h-[48px] inline-flex items-center gap-2 text-sm text-[#17324D] font-medium cursor-pointer">
                   <input
                     type="checkbox"
                     {...register('reminderEnabled')}
-                    className="rounded border-slate-700 bg-[#090E16] text-emerald-500 focus:ring-emerald-500"
+                    className="w-5 h-5 rounded border-[#D6F0FF] bg-[#F5FBFF] text-[#287FC0]"
                   />
                   <span>Enable in-app reminder</span>
                 </label>
@@ -305,36 +305,36 @@ export const OnboardingPage: React.FC = () => {
                     type="time"
                     aria-label="Reminder time"
                     {...register('reminderTime')}
-                    className="min-h-[40px] px-2.5 py-1.5 bg-[#090E16] border border-slate-700 rounded-lg text-xs text-white font-mono"
+                    className="min-h-[48px] px-3 py-2 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-sm text-[#17324D] font-stats"
                   />
                 )}
               </div>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4">
-            <div className="text-xs text-slate-400">
+          <div className="pt-4 border-t border-[#D6F0FF] flex flex-wrap items-center justify-between gap-4">
+            <div className="typo-label">
               Starting elevation:{' '}
-              <strong className="text-slate-200 font-mono">66 units</strong> ·
+              <strong className="text-[#17324D] font-stats">66 units</strong> ·
               Deterministic procedural terrain seed
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="min-h-[44px] px-4 py-2.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-surface cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="min-h-[44px] px-5 py-2.5 text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[48px] px-6 py-2.5 rounded-xl mtn-btn-primary inline-flex items-center gap-2 cursor-pointer"
               >
                 {isSubmitting && (
                   <span
                     aria-hidden="true"
-                    className="w-4 h-4 rounded-full border-2 border-slate-950 border-t-transparent animate-spin"
+                    className="w-4 h-4 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin"
                   />
                 )}
                 <span>

@@ -174,11 +174,11 @@ export const HistoryPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
         <TopNav activeChallengeId={challengeId} />
-        <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-12 animate-pulse">
-          <div className="h-8 w-56 bg-slate-800 rounded mb-6" />
-          <div className="h-96 bg-slate-900 rounded-xl border border-slate-800" />
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 animate-pulse space-y-6">
+          <div className="h-8 w-56 bg-[#D6F0FF] rounded-xl" />
+          <div className="h-96 bg-[#EAF7FF] rounded-2xl border border-[#D6F0FF]" />
         </main>
       </div>
     );
@@ -186,16 +186,16 @@ export const HistoryPage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
         <TopNav activeChallengeId={challengeId} />
-        <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-12">
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-8">
-            <h1 className="text-xl font-bold text-white">
+        <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6">
+          <div className="mtn-card p-6 space-y-4">
+            <h1 className="typo-section-heading">
               {error || 'No Challenge History Found'}
             </h1>
             <Link
               to="/dashboard"
-              className="inline-block mt-4 px-4 py-2 text-xs font-semibold text-slate-950 bg-emerald-400 rounded-lg"
+              className="min-h-[48px] inline-flex items-center px-4 py-2 rounded-xl mtn-btn-primary"
             >
               Return to Dashboard
             </Link>
@@ -209,38 +209,41 @@ export const HistoryPage: React.FC = () => {
   const journalEntriesCount = checkins.filter((c) => Boolean(c.note)).length;
 
   return (
-    <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
       <TopNav activeChallengeId={challenge.id} />
 
-      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-6 py-10 space-y-8">
-        <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-slate-800/80">
-          <div>
-            <div className="text-xs font-mono text-emerald-400">
+      <main
+        id="main-content"
+        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-[#D6F0FF]">
+          <div className="space-y-2">
+            <div className="typo-label text-[#287FC0]">
               Journey Calendar & Daily Reflection Journal · {challenge.timezone}
             </div>
-            <h1 className="text-3xl font-bold text-white mt-1">
-              {challenge.habit?.name} — Calendar & Journal History
+            <h1 className="typo-page-heading">
+              {challenge.habit?.name} — Journey History
             </h1>
-            <p className="text-sm text-slate-300 mt-1">
+            <p className="typo-body">
               Every historical success and daily reflection note is preserved.
               Missed days are shown as “No check-in” and never count as an
               automatic relapse.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <div
-              className="flex items-center gap-1 p-1 bg-[#0D1520] border border-slate-800 rounded-lg"
+              className="flex items-center gap-2 p-2 bg-[#EAF7FF] border border-[#D6F0FF] rounded-xl"
               role="group"
               aria-label="Filter Calendar Days"
             >
               <button
                 type="button"
                 onClick={() => setCalendarFilter('all')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[40px] px-3 py-1.5 text-xs font-heading font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   calendarFilter === 'all'
-                    ? 'bg-emerald-500 text-slate-950 font-semibold'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#287FC0] text-[#FFFFFF] shadow-xs'
+                    : 'text-[#405D75] hover:bg-[#BCE7FF] hover:text-[#17324D]'
                 }`}
               >
                 All Days
@@ -248,28 +251,28 @@ export const HistoryPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCalendarFilter('journal_only')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[40px] px-3 py-1.5 text-xs font-heading font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   calendarFilter === 'journal_only'
-                    ? 'bg-emerald-500 text-slate-950 font-semibold'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#287FC0] text-[#FFFFFF] shadow-xs'
+                    : 'text-[#405D75] hover:bg-[#BCE7FF] hover:text-[#17324D]'
                 }`}
               >
                 With Journal Notes ({journalEntriesCount})
               </button>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-slate-300">
+            <label className="flex items-center gap-2 text-xs font-medium text-[#17324D]">
               <span>Month:</span>
               <input
                 type="month"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="px-3 py-1.5 bg-[#0D1520] border border-slate-700 rounded-lg text-xs text-white font-mono"
+                className="min-h-[48px] px-3 py-2 bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D] font-stats"
               />
             </label>
             <Link
               to={`/dashboard?challengeId=${challenge.id}`}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg whitespace-nowrap shrink-0"
+              className="min-h-[48px] inline-flex items-center px-4 py-2 rounded-xl mtn-btn-primary whitespace-nowrap shrink-0"
             >
               Back to 3D Mountain
             </Link>
@@ -277,72 +280,72 @@ export const HistoryPage: React.FC = () => {
         </div>
 
         {/* Accessible Legend */}
-        <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-slate-300 bg-[#0D1520] border border-slate-800 rounded-xl px-5 py-3.5">
-          <div className="flex flex-wrap items-center gap-6">
+        <div className="mtn-card-ice p-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[#405D75]">
+          <div className="flex flex-wrap items-center gap-4">
             <div>
-              <strong className="text-emerald-400 font-mono">
+              <strong className="text-[#167A70] font-semibold">
                 [✓ Goal Met]
               </strong>{' '}
               Removes 1 mountain unit (-1u)
             </div>
             <div>
-              <strong className="text-amber-400 font-mono">[+ Setback]</strong>{' '}
+              <strong className="text-[#17324D] font-semibold">[+ Setback]</strong>{' '}
               Adds 1 mountain unit (+1u, preserves past successes)
             </div>
             <div>
-              <strong className="text-slate-400 font-mono">
+              <strong className="text-[#58738A] font-semibold">
                 [— No Check-in]
               </strong>{' '}
               Unlogged day (0 unit change)
             </div>
           </div>
-          <div className="text-slate-400 font-mono">
-            Click any calendar day to inspect or edit its reflection journal note
+          <div className="typo-label">
+            Tap any calendar day to inspect or edit its reflection journal note
           </div>
         </div>
 
         {/* Monthly Calendar Grid + Selected Day Journal Reflection Inspector */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Calendar Grid (8 cols) */}
           <section
             aria-label={`Monthly Check-in Calendar for ${selectedMonth}`}
-            className="lg:col-span-8 bg-[#0D1520] border border-slate-800 rounded-xl p-6"
+            className="lg:col-span-8 mtn-card p-4 sm:p-6 space-y-4"
           >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-white font-mono">
+            <div className="flex items-center justify-between">
+              <h2 className="typo-section-heading font-stats">
                 Calendar View · {selectedMonth}
               </h2>
-              <span className="text-xs font-mono text-slate-400 tabular-nums">
+              <span className="typo-label font-stats">
                 {journalEntriesCount} journal reflection(s) recorded
               </span>
             </div>
 
             {visibleDays.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-400 bg-[#090E16] border border-slate-800 rounded-xl">
+              <div className="p-6 text-center text-sm text-[#58738A] bg-[#F5FBFF] border border-[#D6F0FF] rounded-2xl">
                 No days with reflection journal notes in {selectedMonth} yet.
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-4">
                 {visibleDays.map((day) => {
                   let cardClass =
-                    'bg-[#090E16] border-slate-800/80 text-slate-400 hover:border-slate-700';
+                    'bg-[#F5FBFF] border-[#D6F0FF] text-[#405D75] hover:bg-[#EAF7FF]';
                   let statusText = 'No check-in (0u)';
 
                   if (day.status === 'success') {
                     cardClass =
-                      'bg-emerald-950/50 border-emerald-700/80 text-emerald-200 hover:border-emerald-500';
+                      'bg-[#EAF7FF] border-[#78C6FF] text-[#17324D] hover:bg-[#BCE7FF]';
                     statusText = '✓ Goal Met (-1u)';
                   } else if (day.status === 'relapse') {
                     cardClass =
-                      'bg-amber-950/50 border-amber-700/80 text-amber-200 hover:border-amber-500';
+                      'bg-[#FFFFFF] border-[#9DD7FF] text-[#17324D] hover:bg-[#EAF7FF]';
                     statusText = '+ Setback (+1u)';
                   } else if (day.status === 'future') {
                     cardClass =
-                      'bg-[#090E16]/50 border-slate-800/40 text-slate-600';
+                      'bg-[#F5FBFF] border-[#D6F0FF] text-[#829BAD]';
                     statusText = 'Future date';
                   } else if (day.status === 'before_start') {
                     cardClass =
-                      'bg-[#090E16]/50 border-slate-800/40 text-slate-600';
+                      'bg-[#F5FBFF] border-[#D6F0FF] text-[#829BAD]';
                     statusText = 'Prior to start';
                   }
 
@@ -355,32 +358,38 @@ export const HistoryPage: React.FC = () => {
                       onClick={() => handleSelectDay(day.date, day.checkin)}
                       data-testid={`calendar-day-${day.date}`}
                       data-status={day.status}
-                      className={`p-3 rounded-lg border text-left flex flex-col justify-between min-h-[104px] transition-colors cursor-pointer ${cardClass} ${
-                        isSelected ? 'ring-2 ring-white' : ''
+                      className={`p-4 rounded-2xl border text-left flex flex-col justify-between min-h-[104px] transition-colors cursor-pointer space-y-2 ${cardClass} ${
+                        isSelected ? 'ring-2 ring-[#287FC0]' : ''
                       }`}
                     >
-                      <div className="w-full flex items-center justify-between text-xs font-mono tabular-nums">
-                        <span className="font-semibold">
+                      <div className="w-full flex items-center justify-between text-xs font-stats">
+                        <span className="font-bold text-[#17324D]">
                           Day {day.date.slice(8)}
                         </span>
-                        <span className="text-[11px] opacity-75">
+                        <span className="text-[11px] text-[#58738A]">
                           {day.date}
                         </span>
                       </div>
 
-                      <div className="text-xs font-mono font-medium mt-1.5">
+                      <div
+                        className={`text-xs font-heading font-semibold ${
+                          day.status === 'success'
+                            ? 'text-[#167A70]'
+                            : 'text-[#58738A]'
+                        }`}
+                      >
                         {statusText}
                       </div>
 
                       {day.checkin?.note ? (
                         <div
                           data-testid={`calendar-note-${day.date}`}
-                          className="mt-2 pt-1.5 border-t border-white/10 text-[11px] text-slate-100 line-clamp-2 leading-snug"
+                          className="pt-2 border-t border-[#D6F0FF] text-[11px] text-[#17324D] line-clamp-2 leading-snug"
                         >
                           Journal: “{day.checkin.note}”
                         </div>
                       ) : day.checkin ? (
-                        <div className="mt-2 text-[11px] text-slate-400/80">
+                        <div className="text-[11px] text-[#287FC0] font-semibold">
                           + Add journal note
                         </div>
                       ) : null}
@@ -395,26 +404,26 @@ export const HistoryPage: React.FC = () => {
           <aside
             aria-label="Daily Journal Inspector"
             data-testid="calendar-journal-inspector"
-            className="lg:col-span-4 bg-[#0D1520] border border-slate-800 rounded-xl p-6 space-y-4"
+            className="lg:col-span-4 mtn-card p-4 sm:p-6 space-y-4"
           >
-            <div>
-              <div className="text-xs font-mono text-emerald-400">
+            <div className="space-y-1">
+              <div className="typo-label text-[#287FC0]">
                 Daily Reflection Journal
               </div>
-              <h2 className="text-lg font-bold text-white mt-0.5 font-mono">
+              <h2 className="typo-section-heading font-stats">
                 {selectedDayDate || 'Select a Calendar Date'}
               </h2>
             </div>
 
             {selectedDayRecord ? (
               <div className="space-y-4">
-                <div className="p-3 rounded-lg bg-[#090E16] border border-slate-800 text-xs flex items-center justify-between">
-                  <span className="text-slate-400">Check-in Outcome</span>
+                <div className="p-4 rounded-2xl bg-[#F5FBFF] border border-[#D6F0FF] text-xs flex items-center justify-between">
+                  <span className="text-[#58738A] font-medium">Check-in Outcome</span>
                   <span
-                    className={`font-mono font-semibold ${
+                    className={`font-heading font-semibold ${
                       selectedDayRecord.result === 'success'
-                        ? 'text-emerald-400'
-                        : 'text-amber-400'
+                        ? 'text-[#167A70]'
+                        : 'text-[#17324D]'
                     }`}
                   >
                     {selectedDayRecord.result === 'success'
@@ -425,17 +434,17 @@ export const HistoryPage: React.FC = () => {
 
                 <form
                   onSubmit={handleSaveJournalOnCalendar}
-                  className="space-y-3"
+                  className="space-y-4"
                 >
-                  <div>
+                  <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="calendar-journal-textarea"
-                        className="text-xs font-semibold text-slate-200"
+                        className="text-xs font-heading font-semibold text-[#17324D]"
                       >
                         Reflection Journal Entry
                       </label>
-                      <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                      <span className="typo-label font-stats">
                         {journalDraft.length}/280
                       </span>
                     </div>
@@ -447,7 +456,7 @@ export const HistoryPage: React.FC = () => {
                       onChange={(e) => setJournalDraft(e.target.value)}
                       placeholder="Write or update your reflection note for this day..."
                       data-testid="calendar-journal-textarea"
-                      className="mt-1.5 w-full px-3 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+                      className="w-full p-3 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D] placeholder-[#58738A] focus:outline-none focus:border-[#287FC0]"
                     />
                   </div>
 
@@ -455,7 +464,7 @@ export const HistoryPage: React.FC = () => {
                     <div
                       role="status"
                       data-testid="calendar-journal-feedback"
-                      className="p-2.5 rounded-lg bg-emerald-950/50 border border-emerald-700 text-xs text-emerald-200"
+                      className="p-4 rounded-2xl bg-[#EAF7FF] border border-[#78C6FF] text-xs font-medium text-[#167A70]"
                     >
                       {journalFeedback}
                     </div>
@@ -465,7 +474,7 @@ export const HistoryPage: React.FC = () => {
                     type="submit"
                     disabled={savingJournal}
                     data-testid="save-calendar-journal-button"
-                    className="w-full py-2.5 px-4 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                    className="w-full min-h-[48px] py-3 px-4 rounded-xl mtn-btn-primary cursor-pointer"
                   >
                     {savingJournal
                       ? 'Saving Reflection...'
@@ -474,10 +483,10 @@ export const HistoryPage: React.FC = () => {
                 </form>
               </div>
             ) : (
-              <div className="p-4 rounded-lg bg-[#090E16] border border-slate-800 text-xs text-slate-400 leading-relaxed space-y-3">
+              <div className="p-4 rounded-2xl bg-[#F5FBFF] border border-[#D6F0FF] text-xs text-[#405D75] leading-relaxed space-y-4">
                 <p>
                   No check-in was logged on{' '}
-                  <span className="font-mono text-white">
+                  <span className="font-stats font-semibold text-[#17324D]">
                     {selectedDayDate}
                   </span>
                   . Unlogged days are kept neutral and do not alter your
@@ -485,7 +494,7 @@ export const HistoryPage: React.FC = () => {
                 </p>
                 <Link
                   to={`/dashboard?challengeId=${challenge.id}`}
-                  className="inline-block text-emerald-400 hover:text-emerald-300 underline underline-offset-4"
+                  className="inline-block text-[#287FC0] hover:text-[#17324D] font-semibold underline underline-offset-4"
                 >
                   Log a check-in & journal note on Dashboard →
                 </Link>
@@ -495,63 +504,63 @@ export const HistoryPage: React.FC = () => {
         </div>
 
         {/* Complete Recorded Check-in & Journal Log Table */}
-        <section className="bg-[#0D1520] border border-slate-800 rounded-xl p-6">
-          <h2 className="text-lg font-bold text-white mb-4">
+        <section className="mtn-card p-4 sm:p-6 space-y-4">
+          <h2 className="typo-section-heading">
             Complete Check-in & Daily Journal Archive ({checkins.length})
           </h2>
 
           {checkins.length === 0 ? (
-            <p className="text-sm text-slate-400">
+            <p className="typo-body">
               No daily check-ins have been recorded on this mountain yet.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400">
-                    <th className="py-2.5 px-3 font-medium">Local Date</th>
-                    <th className="py-2.5 px-3 font-medium">Outcome</th>
-                    <th className="py-2.5 px-3 font-medium">
+                  <tr className="border-b border-[#D6F0FF] text-[#58738A]">
+                    <th className="py-3 px-3 font-semibold">Local Date</th>
+                    <th className="py-3 px-3 font-semibold">Outcome</th>
+                    <th className="py-3 px-3 font-semibold">
                       Daily Reflection Journal Note
                     </th>
-                    <th className="py-2.5 px-3 font-medium text-right">
+                    <th className="py-3 px-3 font-semibold text-right">
                       Mountain Delta
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-[#D6F0FF]">
                   {[...checkins].reverse().map((c) => (
                     <tr
                       key={c.id}
                       onClick={() => handleSelectDay(c.localDate, c)}
-                      className="hover:bg-slate-900/60 cursor-pointer"
+                      className="hover:bg-[#EAF7FF] cursor-pointer"
                     >
-                      <td className="py-2.5 px-3 font-mono text-slate-200 tabular-nums">
+                      <td className="py-3 px-3 font-stats font-semibold text-[#17324D]">
                         {c.localDate}
                       </td>
-                      <td className="py-2.5 px-3 font-medium">
+                      <td className="py-3 px-3 font-semibold">
                         {c.result === 'success' ? (
-                          <span className="text-emerald-400">
+                          <span className="text-[#167A70]">
                             ✓ Goal Met (Success)
                           </span>
                         ) : (
-                          <span className="text-amber-400">
+                          <span className="text-[#58738A]">
                             + Setback Logged (Relapse)
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-slate-200">
+                      <td className="py-3 px-3 text-[#405D75]">
                         {c.note ? (
                           <span>“{c.note}”</span>
                         ) : (
-                          <span className="text-slate-500">—</span>
+                          <span className="text-[#829BAD]">—</span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 font-mono text-right tabular-nums">
+                      <td className="py-3 px-3 font-stats font-semibold text-right">
                         {c.unitsDelta === -1 ? (
-                          <span className="text-emerald-400">-1 unit</span>
+                          <span className="text-[#167A70]">-1 unit</span>
                         ) : (
-                          <span className="text-amber-400">+1 unit</span>
+                          <span className="text-[#58738A]">+1 unit</span>
                         )}
                       </td>
                     </tr>
@@ -564,35 +573,37 @@ export const HistoryPage: React.FC = () => {
 
         {/* Transparent Check-in Correction Audit Trail */}
         {corrections.length > 0 && (
-          <section className="bg-[#0D1520] border border-slate-800 rounded-xl p-6">
-            <h2 className="text-lg font-bold text-white mb-2">
-              Check-in Correction Audit Trail ({corrections.length})
-            </h2>
-            <p className="text-xs text-slate-400 mb-4">
-              Explicit corrections are logged transparently with previous value,
-              new value, reason, and UTC timestamp.
-            </p>
+          <section className="mtn-card p-4 sm:p-6 space-y-4">
+            <div className="space-y-1">
+              <h2 className="typo-section-heading">
+                Check-in Correction Audit Trail ({corrections.length})
+              </h2>
+              <p className="typo-label">
+                Explicit corrections are logged transparently with previous value,
+                new value, reason, and UTC timestamp.
+              </p>
+            </div>
             <div className="space-y-2">
               {corrections.map((cor) => (
                 <div
                   key={cor.id}
-                  className="p-3 rounded-lg bg-[#090E16] border border-slate-800 text-xs flex flex-wrap items-center justify-between gap-3"
+                  className="p-4 rounded-2xl bg-[#F5FBFF] border border-[#D6F0FF] text-xs flex flex-wrap items-center justify-between gap-2"
                 >
                   <div>
-                    <span className="font-mono text-white">
+                    <span className="font-stats font-semibold text-[#17324D]">
                       {cor.localDate}
                     </span>{' '}
                     · Changed from{' '}
-                    <strong className="text-slate-200">
+                    <strong className="text-[#17324D]">
                       {cor.previousResult}
                     </strong>{' '}
                     to{' '}
-                    <strong className="text-emerald-400">
+                    <strong className="text-[#287FC0]">
                       {cor.newResult}
                     </strong>{' '}
                     ({cor.reason})
                   </div>
-                  <span className="font-mono text-slate-500 tabular-nums">
+                  <span className="font-stats text-[#58738A]">
                     {new Date(cor.createdAt).toLocaleString()}
                   </span>
                 </div>

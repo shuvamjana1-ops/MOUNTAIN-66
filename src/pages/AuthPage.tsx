@@ -110,56 +110,56 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
   const combinedServerError = localError || authError;
 
   return (
-    <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
       <TopNav />
 
       <main
         id="main-content"
-        className="flex-1 flex items-center justify-center px-6 py-12"
+        className="flex-1 flex items-center justify-center px-4 sm:px-6 py-6 sm:py-12"
       >
-        <div className="w-full max-w-md bg-[#0E1622] border border-slate-800 rounded-xl p-6 sm:p-8 space-y-6">
-          <div>
-            <div className="text-xs font-mono text-emerald-400">
+        <div className="w-full max-w-md mtn-card p-4 sm:p-6 space-y-6">
+          <div className="space-y-2">
+            <div className="typo-label text-[#287FC0]">
               MOUNTAIN 66 · Private Habit Journey
             </div>
-            <h1 className="text-2xl font-bold text-white mt-1.5">
+            <h1 className="typo-page-heading">
               {mode === 'login'
                 ? 'Sign in to Your Mountain'
                 : 'Begin Your 66-Unit Journey'}
             </h1>
-            <p className="text-sm text-slate-300 mt-2 leading-relaxed">
+            <p className="typo-body">
               {mode === 'login'
                 ? 'Access your persisted 3D mountain terrain, daily check-ins, and journey history.'
                 : 'Create a private account backed by PostgreSQL to track your 66-unit mountain across devices.'}
             </p>
           </div>
 
-          {/* Task 31: Server Error Summary */}
+          {/* Server Error Summary */}
           {combinedServerError && (
             <div
               role="alert"
               data-testid="auth-error-summary"
-              className="p-3.5 rounded-lg bg-red-950/60 border border-red-800/80 text-xs text-red-200"
+              className="p-4 rounded-2xl bg-[#FFF5F5] border border-[#FCA5A5] text-xs text-[#991B1B] space-y-1"
             >
-              <strong className="font-semibold block mb-0.5">
+              <strong className="font-semibold block">
                 Authentication Notice:
               </strong>
-              {combinedServerError}
+              <span>{combinedServerError}</span>
             </div>
           )}
 
-          {/* Task 30: Form Success Message */}
+          {/* Form Success Message */}
           {successMsg && (
             <div
               role="status"
               data-testid="auth-success-message"
-              className="p-3.5 rounded-lg bg-emerald-950/60 border border-emerald-700 text-xs text-emerald-200"
+              className="p-4 rounded-2xl bg-[#EAF7FF] border border-[#78C6FF] text-xs font-medium text-[#167A70]"
             >
               {successMsg}
             </div>
           )}
 
-          {/* Task 29, 30, 31, 36: Email & Password Form with Password Visibility Toggle & UTM Hidden Fields */}
+          {/* Email & Password Form with Password Visibility Toggle & UTM Hidden Fields */}
           <form
             onSubmit={handleEmailPasswordSubmit}
             noValidate
@@ -167,10 +167,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
           >
             <UtmHiddenFields />
 
-            <div>
+            <div className="space-y-2">
               <label
                 htmlFor="auth-email"
-                className="block text-xs font-semibold text-slate-200"
+                className="block text-xs font-heading font-semibold text-[#17324D]"
               >
                 Email Address
               </label>
@@ -191,27 +191,27 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
                   fieldErrors.email ? 'auth-email-error' : undefined
                 }
                 placeholder="climber@example.com"
-                className="mt-1.5 w-full min-h-[44px] px-3.5 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+                className="w-full min-h-[48px] px-4 py-2 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-[15px] text-[#17324D] placeholder-[#58738A] focus:outline-none focus:border-[#287FC0]"
               />
               {fieldErrors.email && (
                 <p
                   id="auth-email-error"
                   role="alert"
-                  className="text-xs text-red-400 mt-1"
+                  className="text-xs font-medium text-[#991B1B]"
                 >
                   {fieldErrors.email}
                 </p>
               )}
             </div>
 
-            <div>
+            <div className="space-y-2">
               <label
                 htmlFor="auth-password"
-                className="block text-xs font-semibold text-slate-200"
+                className="block text-xs font-heading font-semibold text-[#17324D]"
               >
                 Password
               </label>
-              <div className="relative mt-1.5">
+              <div className="relative">
                 <input
                   id="auth-password"
                   name="password"
@@ -235,16 +235,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
                   }
                   placeholder="At least 8 characters"
                   data-testid="auth-password-input"
-                  className="w-full min-h-[44px] pl-3.5 pr-20 py-2.5 bg-[#090E16] border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+                  className="w-full min-h-[48px] pl-4 pr-20 py-2 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-[15px] text-[#17324D] placeholder-[#58738A] focus:outline-none focus:border-[#287FC0]"
                 />
-                {/* Task 29: Accessible Password Visibility Toggle */}
+                {/* Accessible Password Visibility Toggle */}
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
                   data-testid="password-visibility-toggle"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[34px] px-2.5 py-1 text-xs font-mono font-medium text-emerald-400 hover:text-emerald-300 bg-[#0D1520] border border-slate-700 rounded-md cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] px-3 py-1 text-xs font-heading font-semibold text-[#287FC0] hover:text-[#17324D] bg-[#EAF7FF] border border-[#D6F0FF] rounded-lg cursor-pointer"
                 >
                   {showPassword ? 'Hide' : 'Show'}
                 </button>
@@ -253,7 +253,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
                 <p
                   id="auth-password-error"
                   role="alert"
-                  className="text-xs text-red-400 mt-1"
+                  className="text-xs font-medium text-[#991B1B]"
                 >
                   {fieldErrors.password}
                 </p>
@@ -263,12 +263,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[44px] py-3 px-4 text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-50 rounded-lg transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[48px] py-3 px-4 rounded-xl mtn-btn-primary inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               {submitting && (
                 <span
                   aria-hidden="true"
-                  className="w-4 h-4 rounded-full border-2 border-slate-950 border-t-transparent animate-spin"
+                  className="w-4 h-4 rounded-full border-2 border-[#FFFFFF] border-t-transparent animate-spin"
                 />
               )}
               <span>
@@ -277,20 +277,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
             </button>
           </form>
 
-          <div className="relative py-1 flex items-center justify-center">
-            <div className="border-t border-slate-800 w-full" />
-            <span className="bg-[#0E1622] px-3 text-xs text-slate-400 whitespace-nowrap">
+          <div className="relative py-2 flex items-center justify-center">
+            <div className="border-t border-[#D6F0FF] w-full" />
+            <span className="bg-[#FFFFFF] px-3 typo-label whitespace-nowrap">
               or continue with OAuth / Demo
             </span>
-            <div className="border-t border-slate-800 w-full" />
+            <div className="border-t border-[#D6F0FF] w-full" />
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2">
             <button
               type="button"
               disabled={submitting}
               onClick={handleGoogleAuth}
-              className="w-full min-h-[44px] py-2.5 px-4 text-xs font-semibold text-slate-100 bg-[#090E16] hover:bg-slate-800 border border-slate-700 rounded-lg transition-colors cursor-pointer"
+              className="w-full min-h-[48px] py-3 px-4 rounded-xl mtn-btn-surface cursor-pointer"
             >
               {mode === 'login'
                 ? 'Continue with Google Sign-In'
@@ -302,15 +302,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
               disabled={submitting}
               onClick={handleDemoSandbox}
               data-testid="launch-demo-sandbox-btn"
-              className="w-full min-h-[44px] py-2.5 px-4 text-xs font-semibold text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors cursor-pointer"
+              className="w-full min-h-[48px] py-3 px-4 rounded-xl mtn-btn-sky cursor-pointer"
             >
               Launch Seeded Demo Sandbox (66 Units)
             </button>
           </div>
 
-          <div className="pt-4 border-t border-slate-800/80 text-xs text-slate-400 space-y-2">
+          <div className="pt-4 border-t border-[#D6F0FF] text-xs text-[#58738A] space-y-2">
             <p>
-              <strong className="text-slate-200">Privacy by default:</strong>{' '}
+              <strong className="text-[#17324D]">Privacy by default:</strong>{' '}
               Your habit name and check-in history are private to your account
               and never shared in public feeds or leaderboards.
             </p>
@@ -320,7 +320,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
                   New to MOUNTAIN 66?{' '}
                   <Link
                     to="/signup"
-                    className="text-emerald-400 hover:text-emerald-300 font-medium underline underline-offset-4"
+                    className="text-[#287FC0] hover:text-[#17324D] font-semibold underline underline-offset-4"
                   >
                     Create an account
                   </Link>
@@ -330,7 +330,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
                   Already have a mountain?{' '}
                   <Link
                     to="/login"
-                    className="text-emerald-400 hover:text-emerald-300 font-medium underline underline-offset-4"
+                    className="text-[#287FC0] hover:text-[#17324D] font-semibold underline underline-offset-4"
                   >
                     Sign in
                   </Link>

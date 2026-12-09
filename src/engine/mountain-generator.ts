@@ -408,35 +408,35 @@ export function generateTerrainGeometryData(params: {
     const y = positions[idx + 1];
     const slope = 1 - Math.max(0, Math.min(1, normals[idx + 1])); // 0 = flat, 1 = vertical cliff
 
-    // Biome palette (forest moss -> alpine slate/granite -> warm timberline -> glacial snow)
-    let r = 0.14;
-    let g = 0.25;
-    let b = 0.19;
+    // Biome palette (natural green alpine forest -> slate/granite cliffs with subtle blue sky reflection -> crisp snow peaks)
+    let r = 0.19;
+    let g = 0.44;
+    let b = 0.28;
 
     if (profile.isCompletedValley) {
-      // Peaceful sunlit alpine meadow
+      // Peaceful sunlit alpine green valley meadow
       const meadowBlend = Math.min(1, y / 2.2);
-      r = 0.18 + meadowBlend * 0.16;
-      g = 0.34 + meadowBlend * 0.14;
-      b = 0.22 + meadowBlend * 0.08;
-    } else if (y >= profile.snowLineY && slope < 0.52) {
-      // Glacial snow cap with subtle sunrise tint
+      r = 0.22 + meadowBlend * 0.16;
+      g = 0.52 + meadowBlend * 0.16;
+      b = 0.31 + meadowBlend * 0.11;
+    } else if (y >= profile.snowLineY && slope < 0.54) {
+      // Crisp glacial snow cap with subtle ice-blue sky reflection (#F5FBFF / #EAF7FF)
       const snowBlend = Math.min(1, (y - profile.snowLineY) / 2.2);
-      r = 0.78 + snowBlend * 0.18;
-      g = 0.82 + snowBlend * 0.15;
-      b = 0.88 + snowBlend * 0.1;
-    } else if (y > 2.2 || slope > 0.36) {
-      // Rugged granite and basalt cliff faces
+      r = 0.88 + snowBlend * 0.09;
+      g = 0.94 + snowBlend * 0.05;
+      b = 0.98 + snowBlend * 0.02;
+    } else if (y > 2.25 || slope > 0.36) {
+      // Natural alpine granite and slate cliff faces with cool sky-blue ambient tint
       const rockBlend = Math.min(1, (y - 1.5) / 6.5);
-      r = 0.26 + rockBlend * 0.18;
-      g = 0.29 + rockBlend * 0.18;
-      b = 0.34 + rockBlend * 0.19;
+      r = 0.35 + rockBlend * 0.22;
+      g = 0.42 + rockBlend * 0.23;
+      b = 0.49 + rockBlend * 0.25;
     } else {
-      // Lower pine forest & moss foothills
-      const forestBlend = Math.min(1, y / 2.2);
-      r = 0.13 + forestBlend * 0.09;
-      g = 0.24 + forestBlend * 0.08;
-      b = 0.18 + forestBlend * 0.07;
+      // Lush natural green alpine forest & moss foothills
+      const forestBlend = Math.min(1, y / 2.25);
+      r = 0.17 + forestBlend * 0.12;
+      g = 0.42 + forestBlend * 0.14;
+      b = 0.25 + forestBlend * 0.10;
     }
 
     colors[idx] = r;

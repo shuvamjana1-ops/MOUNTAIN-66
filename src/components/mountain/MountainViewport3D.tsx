@@ -65,30 +65,30 @@ function buildSummitBeaconGroup(): THREE.Group {
   const group = new THREE.Group();
 
   const stoneMat = new THREE.MeshStandardMaterial({
-    color: 0x64748b,
+    color: 0x58738a,
     roughness: 0.85,
     metalness: 0.1,
   });
   const poleMat = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
+    color: 0xf5fbff,
     roughness: 0.22,
     metalness: 0.85,
   });
   const flagMat = new THREE.MeshStandardMaterial({
-    color: 0xf59e0b,
-    roughness: 0.55,
-    metalness: 0.1,
-    emissive: 0x78350f,
-    emissiveIntensity: 0.35,
+    color: 0x287fc0,
+    roughness: 0.45,
+    metalness: 0.12,
+    emissive: 0x17324d,
+    emissiveIntensity: 0.25,
   });
 
   // 1. Contact shadow disc
   const shadowGeo = new THREE.CircleGeometry(0.65, 20);
   shadowGeo.rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({
-    color: 0x05080d,
+    color: 0x17324d,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.35,
     depthWrite: false,
   });
   const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
@@ -148,17 +148,17 @@ function buildBaseCampGroup(): THREE.Group {
   const group = new THREE.Group();
 
   const timberMat = new THREE.MeshStandardMaterial({
-    color: 0x5c4033,
+    color: 0x6b4f3a,
     roughness: 0.82,
     metalness: 0.08,
   });
   const tentMat = new THREE.MeshStandardMaterial({
-    color: 0xd97706,
-    roughness: 0.65,
+    color: 0x78c6ff,
+    roughness: 0.55,
     metalness: 0.12,
   });
   const trimMat = new THREE.MeshStandardMaterial({
-    color: 0x1e293b,
+    color: 0x17324d,
     roughness: 0.35,
     metalness: 0.6,
   });
@@ -176,9 +176,9 @@ function buildBaseCampGroup(): THREE.Group {
   const shadowMesh = new THREE.Mesh(
     shadowGeo,
     new THREE.MeshBasicMaterial({
-      color: 0x05080d,
+      color: 0x17324d,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.35,
       depthWrite: false,
     }),
   );
@@ -234,6 +234,61 @@ function buildBaseCampGroup(): THREE.Group {
   group.add(lantern);
 
   return group;
+}
+
+/**
+ * Builds composite 4-part soft white sky cloud clusters floating around the alpine peak.
+ */
+function buildSkyCloudRingGroup(): THREE.Group {
+  const skyGroup = new THREE.Group();
+  const cloudPrimaryMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.92,
+    metalness: 0.02,
+  });
+  const cloudSecondaryMat = new THREE.MeshStandardMaterial({
+    color: 0xf5fbff,
+    roughness: 0.65,
+    metalness: 0.04,
+  });
+
+  const cloudPlacements: Array<[number, number, number, number]> = [
+    [-14, 9.8, -12, 1.15],
+    [13, 10.6, -13, 1.25],
+    [-16, 9.2, 8, 1.0],
+    [15, 10.1, 10, 1.1],
+    [0, 11.4, -17, 1.35],
+  ];
+
+  const puffGeo = new THREE.DodecahedronGeometry(1.0, 1);
+
+  for (const [cx, cy, cz, scale] of cloudPlacements) {
+    const cluster = new THREE.Group();
+    const core = new THREE.Mesh(puffGeo, cloudPrimaryMat);
+    core.scale.set(1.8 * scale, 0.72 * scale, 1.2 * scale);
+    cluster.add(core);
+
+    const leftPuff = new THREE.Mesh(puffGeo, cloudSecondaryMat);
+    leftPuff.position.set(-1.15 * scale, -0.1 * scale, 0.2 * scale);
+    leftPuff.scale.set(1.2 * scale, 0.56 * scale, 0.95 * scale);
+    cluster.add(leftPuff);
+
+    const rightPuff = new THREE.Mesh(puffGeo, cloudSecondaryMat);
+    rightPuff.position.set(1.18 * scale, -0.08 * scale, -0.15 * scale);
+    rightPuff.scale.set(1.25 * scale, 0.6 * scale, 0.92 * scale);
+    cluster.add(rightPuff);
+
+    const topCap = new THREE.Mesh(puffGeo, cloudPrimaryMat);
+    topCap.position.set(0.15 * scale, 0.36 * scale, 0);
+    topCap.scale.set(1.1 * scale, 0.52 * scale, 0.85 * scale);
+    cluster.add(topCap);
+
+    cluster.position.set(cx, cy, cz);
+    cluster.lookAt(0, cy, 0);
+    skyGroup.add(cluster);
+  }
+
+  return skyGroup;
 }
 
 export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
@@ -317,7 +372,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.08;
     renderer.setPixelRatio(
       isSoftwareGl
         ? 1
@@ -338,10 +393,10 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
     };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
 
-    // 2. Scene, Fog & Studio Environment Reflection (RoomEnvironment)
+    // 2. Scene, Sky-Blue Atmosphere, Soft Blue Fog & Studio Environment Reflection
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b121b);
-    scene.fog = new THREE.FogExp2(0x0b121b, 0.022);
+    scene.background = new THREE.Color(0xd6f0ff);
+    scene.fog = new THREE.FogExp2(0xeaf7ff, 0.015);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTexture = pmremGenerator.fromScene(
@@ -364,13 +419,13 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
     controls.maxDistance = 38;
     controls.update();
 
-    // 4. Balanced 3-Point Warm/Cool Studio Lighting Rig
-    const hemiLight = new THREE.HemisphereLight(0x8bb2d9, 0x16241d, 0.95);
-    hemiLight.position.set(0, 25, 0);
+    // 4. Balanced 3-Point Daylight Sunlight & Sky-Blue Hemisphere Rig
+    const hemiLight = new THREE.HemisphereLight(0x9dd7ff, 0x3b6e52, 1.15);
+    hemiLight.position.set(0, 28, 0);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffdfb3, 2.1);
-    keyLight.position.set(18, 24, 14);
+    const keyLight = new THREE.DirectionalLight(0xfff7e6, 2.15);
+    keyLight.position.set(18, 25, 15);
     keyLight.castShadow = qConfig.enableShadows;
     if (qConfig.enableShadows) {
       keyLight.shadow.mapSize.width = 1024;
@@ -387,9 +442,13 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
     }
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x5282b8, 0.85);
-    rimLight.position.set(-16, 12, -15);
+    const rimLight = new THREE.DirectionalLight(0x78c6ff, 0.95);
+    rimLight.position.set(-16, 13, -15);
     scene.add(rimLight);
+
+    // Soft white sky cloud clusters floating in upper sky
+    const skyClouds = buildSkyCloudRingGroup();
+    scene.add(skyClouds);
 
     // 5. Procedural Terrain Controller & Displaced BufferGeometry
     const controller = new TerrainTransitionController({
@@ -426,10 +485,10 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
 
     const terrainMat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.84,
-      metalness: 0.08,
+      roughness: 0.82,
+      metalness: 0.06,
       bumpMap: rockBumpTex,
-      bumpScale: 0.06,
+      bumpScale: 0.055,
       flatShading: false,
     });
 
@@ -438,25 +497,25 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
     terrainMesh.castShadow = qConfig.enableShadows;
     scene.add(terrainMesh);
 
-    // Outer dark terrain skirt disc so horizon blends seamlessly into fog
+    // Outer ice-blue horizon skirt disc so terrain perimeter blends into sky fog
     const horizonDiscGeo = new THREE.RingGeometry(15.2, 65, 48);
     horizonDiscGeo.rotateX(-Math.PI / 2);
     const horizonDiscMat = new THREE.MeshStandardMaterial({
-      color: 0x0c141d,
-      roughness: 0.96,
-      metalness: 0.04,
+      color: 0xd6f0ff,
+      roughness: 0.94,
+      metalness: 0.02,
     });
     const horizonDisc = new THREE.Mesh(horizonDiscGeo, horizonDiscMat);
     horizonDisc.position.y = 0.01;
     scene.add(horizonDisc);
 
-    // Peaceful Alpine Lake disc (visible when remaining_units === 0)
+    // Peaceful Crystal Sky-Blue Alpine Lake disc (visible when remaining_units === 0)
     const lakeGeo = new THREE.CircleGeometry(5.6, 36);
     lakeGeo.rotateX(-Math.PI / 2);
     const lakeMat = new THREE.MeshStandardMaterial({
-      color: 0x1e607a,
-      roughness: 0.14,
-      metalness: 0.55,
+      color: 0x78c6ff,
+      roughness: 0.12,
+      metalness: 0.45,
     });
     const lakeMesh = new THREE.Mesh(lakeGeo, lakeMat);
     lakeMesh.position.y = 0.42;
@@ -475,7 +534,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
     const trunkGeo = new THREE.CylinderGeometry(0.05, 0.09, 0.42, 6);
     trunkGeo.translate(0, 0.21, 0);
     const trunkMat = new THREE.MeshStandardMaterial({
-      color: 0x4a3525,
+      color: 0x5c4033,
       roughness: 0.9,
       metalness: 0.05,
     });
@@ -547,7 +606,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
       baseCamp.position.set(startWp[0], startWp[1] - 0.06, startWp[2]);
       baseCamp.lookAt(0, startWp[1], 0);
 
-      // Populate instanced trees
+      // Populate instanced trees (natural vibrant alpine pine greens)
       const treeCount = Math.min(maxTrees, data.trees.length);
       trunkInstanced.count = treeCount;
       lowerCrownInstanced.count = treeCount;
@@ -565,16 +624,16 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
         upperCrownInstanced.setMatrixAt(i, _dummyObj.matrix);
 
         _instanceColor.setRGB(
-          0.14 * t.tint,
-          0.32 * t.tint,
-          0.22 * t.tint,
+          0.16 * t.tint,
+          0.44 * t.tint,
+          0.27 * t.tint,
         );
         lowerCrownInstanced.setColorAt(i, _instanceColor);
 
         _instanceColor.setRGB(
-          0.2 * t.tint,
-          0.42 * t.tint,
-          0.28 * t.tint,
+          0.22 * t.tint,
+          0.54 * t.tint,
+          0.34 * t.tint,
         );
         upperCrownInstanced.setColorAt(i, _instanceColor);
       }
@@ -602,7 +661,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
         _dummyObj.updateMatrix();
         boulderInstanced.setMatrixAt(i, _dummyObj.matrix);
 
-        _instanceColor.setRGB(0.38 * b.tint, 0.42 * b.tint, 0.48 * b.tint);
+        _instanceColor.setRGB(0.46 * b.tint, 0.54 * b.tint, 0.62 * b.tint);
         boulderInstanced.setColorAt(i, _instanceColor);
       }
       boulderInstanced.instanceMatrix.needsUpdate = true;
@@ -876,11 +935,11 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
       data-testid="mountain-viewport-container"
       data-remaining-units={remainingUnits}
       data-peak-elevation={profile.peakElevation}
-      className="relative w-full h-full min-h-[420px] bg-[#0B121B] border border-slate-800/80 rounded-xl overflow-hidden select-none"
+      className="relative w-full h-full min-h-[420px] bg-[#D6F0FF] border border-[#D6F0FF] rounded-2xl overflow-hidden select-none shadow-sm"
     >
-      {/* Top-Left Minimal Elevation Spec Overlay (Solid dark surface — no backdrop-filter over WebGL) */}
-      <div className="absolute top-4 left-4 z-10 pointer-events-none bg-[#0D1520]/95 border border-slate-800 rounded-lg px-3.5 py-2.5 shadow-md">
-        <div className="flex items-center gap-2 text-xs text-slate-400 font-mono tabular-nums">
+      {/* Top-Left Minimal Elevation Spec Overlay (Solid white surface — no backdrop-filter over WebGL) */}
+      <div className="absolute top-4 left-4 z-10 pointer-events-none bg-[#FFFFFF]/95 border border-[#D6F0FF] rounded-xl px-4 py-3 shadow-sm">
+        <div className="flex items-center gap-2 typo-label font-stats">
           <span>Seed {seed.slice(0, 8)}</span>
           <span aria-hidden="true">·</span>
           <span>
@@ -888,13 +947,13 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
             {Math.round(profile.heightFactor * 100)}% scale)
           </span>
         </div>
-        <div className="text-sm font-semibold text-slate-100 mt-0.5 tabular-nums">
+        <div className="typo-card-heading font-stats mt-0.5">
           {profile.isCompletedValley
             ? 'Alpine Valley of Completion · 0 Units Remaining'
             : `${remainingUnits} Mountain Units Remaining`}
         </div>
         {lastActionBanner && (
-          <div className="text-xs text-emerald-400 mt-1 font-medium">
+          <div className="text-xs text-[#167A70] mt-1 font-semibold">
             {lastActionBanner}
           </div>
         )}
@@ -914,13 +973,13 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
             type="button"
             onClick={() => setControlsCollapsed((prev) => !prev)}
             aria-expanded={!controlsCollapsed}
-            className="px-3 py-1 text-xs font-medium text-slate-300 bg-[#0D1520]/95 hover:text-white border border-slate-800 rounded-t-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3.5 py-1.5 text-xs font-semibold text-[#17324D] bg-[#FFFFFF]/95 hover:bg-[#EAF7FF] border border-[#D6F0FF] rounded-t-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             {controlsCollapsed ? '▴ Show 3D Controls' : '▾ Hide 3D Controls'}
           </button>
 
           {!controlsCollapsed && (
-            <div className="flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 bg-[#0D1520]/95 border border-slate-800 rounded-xl shadow-lg">
+            <div className="flex flex-wrap items-center justify-center gap-2 px-3.5 py-2 bg-[#FFFFFF]/95 border border-[#D6F0FF] rounded-2xl shadow-md">
               {/* Camera View Presets */}
               <div
                 className="flex items-center gap-1"
@@ -938,10 +997,10 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
                     key={key}
                     type="button"
                     onClick={() => handleSelectCameraPreset(key)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       cameraPreset === key
-                        ? 'bg-emerald-600 text-white'
-                        : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                        ? 'bg-[#287FC0] text-[#FFFFFF] shadow-xs'
+                        : 'text-[#405D75] hover:bg-[#EAF7FF] hover:text-[#17324D]'
                     }`}
                   >
                     {label}
@@ -949,7 +1008,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
                 ))}
               </div>
 
-              <span className="text-slate-700" aria-hidden="true">
+              <span className="text-[#D6F0FF]" aria-hidden="true">
                 |
               </span>
 
@@ -970,10 +1029,10 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
                     key={qKey}
                     type="button"
                     onClick={() => setQualityTier(qKey)}
-                    className={`px-2 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       qualityTier === qKey
-                        ? 'bg-slate-700 text-white'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#EAF7FF] text-[#17324D] border border-[#9DD7FF]'
+                        : 'text-[#58738A] hover:text-[#17324D] hover:bg-[#F5FBFF]'
                     }`}
                   >
                     {qLabel}
@@ -981,7 +1040,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
                 ))}
               </div>
 
-              <span className="text-slate-700" aria-hidden="true">
+              <span className="text-[#D6F0FF]" aria-hidden="true">
                 |
               </span>
 
@@ -989,7 +1048,7 @@ export const MountainViewport3D: React.FC<MountainViewport3DProps> = ({
               <button
                 type="button"
                 onClick={() => setForceFallbackView(true)}
-                className="px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-[#287FC0] hover:text-[#17324D] hover:bg-[#EAF7FF] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 2D Contour Fallback
               </button>

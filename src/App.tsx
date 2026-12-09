@@ -39,11 +39,11 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
       <div
         role="status"
         aria-live="polite"
-        className="min-h-screen bg-[#090E16] text-slate-300 flex flex-col items-center justify-center gap-3 text-sm font-mono"
+        className="min-h-screen bg-[#F5FBFF] text-[#17324D] flex flex-col items-center justify-center gap-3 text-[15px] font-medium"
       >
         <span
           aria-hidden="true"
-          className="w-6 h-6 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin"
+          className="w-7 h-7 rounded-full border-2 border-[#287FC0] border-t-transparent animate-spin"
         />
         <span>Synchronizing MOUNTAIN 66 session...</span>
       </div>

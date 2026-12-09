@@ -6,42 +6,42 @@ import { SiteSearch } from '../components/shared/SiteSearch.tsx';
 
 export const NotFoundPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F5FBFF] text-[#17324D] flex flex-col">
       <TopNav />
 
       <main
         id="main-content"
-        className="flex-1 max-w-3xl w-full mx-auto px-6 py-12 space-y-8"
+        className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-12 space-y-6"
       >
-        <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-6 sm:p-8 space-y-4">
-          <div className="text-xs font-mono text-amber-400">
+        <div className="mtn-card p-4 sm:p-6 space-y-4">
+          <div className="typo-label text-[#287FC0]">
             Error 404 · Off the Marked Alpine Trail
           </div>
-          <h1 className="text-3xl font-bold text-white">
+          <h1 className="typo-page-heading">
             404 — This Mountain Trail Does Not Exist
           </h1>
-          <p className="text-sm text-slate-300 leading-relaxed">
+          <p className="typo-body text-[#405D75]">
             The page or ridge you were looking for could not be found. Use the
             search box below to locate a feature or return to Base Camp.
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-2 pt-2">
             <Link
               to="/"
               data-testid="not-found-home-link"
-              className="min-h-[44px] inline-flex items-center px-5 py-2.5 text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors"
+              className="mtn-btn-primary min-h-[48px] inline-flex items-center px-6 rounded-xl transition-all"
             >
               Return to Homepage
             </Link>
             <Link
               to="/dashboard"
-              className="min-h-[44px] inline-flex items-center px-4 py-2.5 text-sm font-semibold text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors"
+              className="mtn-btn-surface min-h-[48px] inline-flex items-center px-4 rounded-xl transition-all"
             >
               Open Active Dashboard
             </Link>
             <Link
               to="/onboarding"
-              className="min-h-[44px] inline-flex items-center px-4 py-2.5 text-sm font-semibold text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors"
+              className="mtn-btn-surface min-h-[48px] inline-flex items-center px-4 rounded-xl transition-all"
             >
               Create 66-Unit Challenge
             </Link>
@@ -50,9 +50,9 @@ export const NotFoundPage: React.FC = () => {
 
         <section
           aria-label="Search MOUNTAIN 66"
-          className="bg-[#0D1520] border border-slate-800 rounded-xl p-6 space-y-3"
+          className="mtn-card p-4 sm:p-6 space-y-4"
         >
-          <h2 className="text-lg font-bold text-white">
+          <h2 className="typo-section-heading">
             Search Pages, Habit Rules & FAQs
           </h2>
           <SiteSearch />

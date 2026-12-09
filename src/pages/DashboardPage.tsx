@@ -284,14 +284,14 @@ export const DashboardPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
         <TopNav />
-        <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-12">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
           <div className="animate-pulse space-y-6">
-            <div className="h-8 w-64 bg-slate-800 rounded" />
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div className="lg:col-span-8 h-[460px] bg-slate-900 rounded-xl border border-slate-800" />
-              <div className="lg:col-span-4 h-[460px] bg-slate-900 rounded-xl border border-slate-800" />
+            <div className="h-8 w-64 bg-[#D6F0FF] rounded-xl" />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-7 h-[440px] bg-[#EAF7FF] rounded-2xl border border-[#D6F0FF]" />
+              <div className="lg:col-span-5 h-[440px] bg-[#FFFFFF] rounded-2xl border border-[#D6F0FF]" />
             </div>
           </div>
         </main>
@@ -301,21 +301,21 @@ export const DashboardPage: React.FC = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
         <TopNav />
-        <main className="flex-1 max-w-3xl w-full mx-auto px-6 py-16">
+        <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6">
           <div
             role="alert"
-            className="bg-[#0E1622] border border-red-800/80 rounded-xl p-8"
+            className="mtn-card p-6 space-y-4"
           >
-            <h1 className="text-xl font-bold text-white">
+            <h1 className="typo-section-heading">
               Unable to Load Mountain Dashboard
             </h1>
-            <p className="text-sm text-slate-300 mt-2">{error}</p>
+            <p className="typo-body">{error}</p>
             <button
               type="button"
               onClick={loadDashboard}
-              className="mt-5 px-4 py-2 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors cursor-pointer"
+              className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
             >
               Retry Connection
             </button>
@@ -327,24 +327,24 @@ export const DashboardPage: React.FC = () => {
 
   if (!detail) {
     return (
-      <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
         <TopNav />
-        <main className="flex-1 max-w-3xl w-full mx-auto px-6 py-16 flex items-center justify-center">
-          <div className="bg-[#0E1622] border border-slate-800 rounded-xl p-8 text-center">
-            <div className="text-xs font-mono text-emerald-400">
+        <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 flex items-center justify-center">
+          <div className="mtn-card p-6 text-center space-y-4">
+            <div className="typo-label text-[#287FC0]">
               Base Camp · No Active Mountain
             </div>
-            <h1 className="text-2xl font-bold text-white mt-2">
+            <h1 className="typo-page-heading">
               Begin Your First 66-Unit Mountain
             </h1>
-            <p className="text-sm text-slate-300 mt-2 max-w-md mx-auto leading-relaxed">
+            <p className="typo-body max-w-md mx-auto">
               Define a personal habit goal and clear daily success criteria to
               generate your procedural 3D mountain.
             </p>
             <button
               type="button"
               onClick={() => navigate('/onboarding')}
-              className="mt-6 px-5 py-3 text-sm font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg transition-colors cursor-pointer"
+              className="min-h-[48px] px-6 py-3 rounded-xl mtn-btn-primary cursor-pointer"
             >
               Create 66-Unit Challenge
             </button>
@@ -374,40 +374,47 @@ export const DashboardPage: React.FC = () => {
     checkins.find((c) => c.localDate === activeDate) || null;
 
   return (
-    <div className="min-h-screen bg-[#090E16] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F5FBFF] text-[#405D75] flex flex-col">
       <TopNav activeChallengeId={challenge.id} />
 
-      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-6 py-8 space-y-8">
+      <main
+        id="main-content"
+        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6"
+      >
         {/* Scheduled Local-Time Reminder Notification Banner */}
         {activeReminderBanner && (
           <div
             role="status"
             data-testid="active-scheduled-reminder-banner"
-            className="bg-emerald-950/60 border border-emerald-700/80 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4"
+            className="mtn-card-ice p-4 flex flex-wrap items-center justify-between gap-4"
           >
-            <div>
-              <div className="text-xs font-mono text-emerald-300">
+            <div className="space-y-2">
+              <div className="typo-label text-[#287FC0]">
                 {activeReminderBanner.title} · Scheduled for{' '}
                 {profile?.reminderTime} ({challenge.timezone})
               </div>
-              <p className="text-sm text-slate-100 mt-0.5">
+              <p className="typo-body text-[#17324D] font-medium">
                 {activeReminderBanner.body}
               </p>
             </div>
             <button
               type="button"
               onClick={dismissReminderBanner}
-              className="px-3 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer"
+              className="min-h-[48px] px-4 py-2 text-xs font-semibold text-[#17324D] bg-[#FFFFFF] hover:bg-[#BCE7FF] border border-[#D6F0FF] rounded-xl cursor-pointer"
             >
               Dismiss
             </button>
           </div>
         )}
 
-        {/* Top Challenge Header & Progress Bar */}
-        <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-slate-800/80">
-          <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 font-mono tabular-nums">
+        {/* Welcome Message & Active Habit Information Section */}
+        <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[#D6F0FF]">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2 typo-label font-stats">
+              <span className="text-[#287FC0] font-semibold">
+                Welcome back, {profile?.displayName || 'Climber'}
+              </span>
+              <span aria-hidden="true">·</span>
               <span>Day {challengeDayNum} of Journey</span>
               <span aria-hidden="true">·</span>
               <span>Timezone {challenge.timezone}</span>
@@ -417,85 +424,85 @@ export const DashboardPage: React.FC = () => {
               <span
                 className={
                   challenge.status === 'completed'
-                    ? 'text-emerald-400 font-semibold'
-                    : 'text-slate-300'
+                    ? 'text-[#167A70] font-semibold'
+                    : 'text-[#58738A]'
                 }
               >
-                Status: {challenge.status.toUpperCase()}
+                Status: {challenge.status === 'completed' ? 'Completed' : 'Active'}
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-bold text-white mt-1.5">
+            <h1 className="typo-page-heading">
               {challenge.habit?.name || 'Active Mountain Challenge'}
             </h1>
             {challenge.habit?.successCriteria && (
-              <p className="text-sm text-slate-300 mt-1">
-                <span className="text-slate-400">Daily Success Criteria:</span>{' '}
+              <p className="typo-body">
+                <span className="text-[#58738A] font-medium">Daily Success Criteria:</span>{' '}
                 {challenge.habit.successCriteria}
               </p>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {isDemoMode && (
               <button
                 type="button"
                 onClick={handleResetDemo}
-                className="px-3.5 py-2 text-xs font-medium text-slate-300 hover:text-white bg-slate-800/90 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-surface whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Reset Demo to 66 Units
               </button>
             )}
             <Link
               to={`/history/${challenge.id}`}
-              className="px-3.5 py-2 text-xs font-medium text-slate-200 bg-[#0E1622] hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[48px] inline-flex items-center px-4 py-2 rounded-xl mtn-btn-surface whitespace-nowrap shrink-0"
             >
-              Calendar & Journal History
+              Journey History
             </Link>
             <Link
               to={`/analytics/${challenge.id}`}
-              className="px-3.5 py-2 text-xs font-medium text-slate-200 bg-[#0E1622] hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[48px] inline-flex items-center px-4 py-2 rounded-xl mtn-btn-surface whitespace-nowrap shrink-0"
             >
               View Analytics
             </Link>
           </div>
         </section>
 
-        {/* 4-Column Core Mountain Metrics Strip */}
+        {/* 4-Column Mountain Progress Statistics Group (Equal 16px mobile padding, 8px internal spacing, 36–48px 800 weight stats) */}
         <section
           aria-label="Mountain Progress Summary"
           className="grid grid-cols-2 lg:grid-cols-4 gap-4"
         >
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-5">
-            <div className="text-xs text-slate-400">
+          <div className="mtn-card p-4 sm:p-6 space-y-2">
+            <div className="typo-label">
               Remaining Mountain Units
             </div>
             <div
               data-testid="remaining-units-value"
-              className="text-3xl font-bold text-white font-mono tabular-nums mt-1"
+              className="typo-stat"
             >
               {challenge.remainingUnits}
-              <span className="text-sm font-normal text-slate-400 ml-1.5">
+              <span className="text-sm font-medium text-[#58738A] ml-1">
                 / {challenge.initialUnits}u
               </span>
             </div>
-            <div className="text-xs text-slate-400 mt-1">
+            <div className="typo-label">
               {challenge.remainingUnits === 0
                 ? 'Peak carved into valley'
                 : 'Each success removes 1 unit'}
             </div>
           </div>
 
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-5">
-            <div className="text-xs text-slate-400">Net Mountain Progress</div>
+          <div className="mtn-card p-4 sm:p-6 space-y-2">
+            <div className="typo-label">Net Mountain Progress</div>
             <div
               data-testid="progress-percent-value"
-              className="text-3xl font-bold text-emerald-400 font-mono tabular-nums mt-1"
+              className="typo-stat text-[#287FC0]"
             >
               {progress.netProgressPercent}%
             </div>
             <div
-              className="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-2"
+              className="w-full h-2.5 bg-[#EAF7FF] border border-[#D6F0FF] rounded-full overflow-hidden"
               role="progressbar"
               aria-valuenow={progress.netProgressPercent}
               aria-valuemin={0}
@@ -503,54 +510,54 @@ export const DashboardPage: React.FC = () => {
               aria-label="Net mountain progress percentage"
             >
               <div
-                className="h-full bg-emerald-400 transition-all duration-300"
+                className="h-full bg-[#78C6FF] transition-all duration-300"
                 style={{ width: `${progress.netProgressPercent}%` }}
               />
             </div>
             {progress.isAboveInitial && (
-              <p className="text-xs text-amber-300 mt-1.5">
+              <p className="typo-label text-[#58738A]">
                 +{progress.extraUnitsAboveInitial} extra unit(s) added after
                 setbacks. Progress clamps at 0% while you climb back down.
               </p>
             )}
           </div>
 
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-5">
-            <div className="text-xs text-slate-400">
-              Cumulative Successful Days
+          <div className="mtn-card p-4 sm:p-6 space-y-2">
+            <div className="typo-label">
+              Successful Days
             </div>
             <div
               data-testid="successful-days-value"
-              className="text-3xl font-bold text-white font-mono tabular-nums mt-1"
+              className="typo-stat text-[#167A70]"
             >
               {challenge.successfulDays}
             </div>
-            <div className="text-xs text-slate-400 mt-1">
+            <div className="typo-label">
               Never erased after a setback
             </div>
           </div>
 
-          <div className="bg-[#0D1520] border border-slate-800 rounded-xl p-5">
-            <div className="text-xs text-slate-400">Reported Setbacks</div>
+          <div className="mtn-card p-4 sm:p-6 space-y-2">
+            <div className="typo-label">Relapse Count</div>
             <div
               data-testid="relapse-count-value"
-              className="text-3xl font-bold text-amber-400 font-mono tabular-nums mt-1"
+              className="typo-stat text-[#17324D]"
             >
               {challenge.relapseCount}
             </div>
-            <div className="text-xs text-slate-400 mt-1">
+            <div className="typo-label">
               {analytics.missedDaysCount} unlogged day(s) (0 unit penalty)
             </div>
           </div>
         </section>
 
-        {/* Main Workspace Split: 3D Procedural Mountain Hero (Left 7 cols) + Check-in & Journal Controls (Right 5 cols) */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        {/* Main Workspace Split: 3D Procedural Mountain Visual Centerpiece (Left 7 cols) + Daily Check-in Cards (Right 5 cols) */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* 3D Mountain Canvas Area */}
-          <div className="lg:col-span-7 min-h-[480px] flex flex-col">
+          <div className="lg:col-span-7 min-h-[380px] sm:min-h-[480px] flex flex-col">
             <Suspense
               fallback={
-                <div className="w-full h-full min-h-[480px] bg-[#0B121B] border border-slate-800 rounded-xl flex items-center justify-center text-sm text-slate-400">
+                <div className="w-full h-full min-h-[380px] sm:min-h-[480px] bg-[#EAF7FF] border border-[#D6F0FF] rounded-2xl flex items-center justify-center text-sm font-medium text-[#58738A]">
                   Loading procedural 3D mountain terrain...
                 </div>
               }
@@ -567,27 +574,29 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {/* Daily Check-in & Reflection Journal Panel */}
-          <div className="lg:col-span-5 bg-[#0D1520] border border-slate-800 rounded-xl p-6 flex flex-col justify-between space-y-6">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-mono text-emerald-400">
-                  Daily Check-in & Reflection Journal
-                </span>
-                <span className="text-xs font-mono text-slate-400 tabular-nums">
-                  1 Final Check-in / Day
-                </span>
+          <div className="lg:col-span-5 mtn-card p-4 sm:p-6 flex flex-col justify-between space-y-6">
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="typo-label text-[#287FC0]">
+                    Daily Check-in & Reflection Journal
+                  </span>
+                  <span className="typo-label font-stats">
+                    1 Final Check-in / Day
+                  </span>
+                </div>
+
+                <h2 className="typo-section-heading">
+                  Record Your Daily Step
+                </h2>
               </div>
 
-              <h2 className="text-xl font-bold text-white mt-1">
-                Record Your Daily Step & Reflection
-              </h2>
-
-              {/* Local Calendar Date Selector */}
-              <div className="mt-4">
-                <span className="block text-xs font-medium text-slate-300">
+              {/* Local Calendar Date Selector (48px touch targets) */}
+              <div className="space-y-2">
+                <span className="block typo-label text-[#17324D]">
                   Check-in Date ({challenge.timezone})
                 </span>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {windowDates.map((dStr) => {
                     const existing = checkins.find((c) => c.localDate === dStr);
                     const isToday = dStr === todayLocalDate;
@@ -603,10 +612,10 @@ export const DashboardPage: React.FC = () => {
                           setIsEditingExistingNote(false);
                           setCheckinFeedback(null);
                         }}
-                        className={`px-2.5 py-1.5 text-xs font-mono rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[48px] px-3 py-2 text-xs font-heading font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isSelected
-                            ? 'bg-slate-100 text-slate-950 border-white font-semibold'
-                            : 'bg-[#090E16] text-slate-300 border-slate-800 hover:border-slate-700'
+                            ? 'bg-[#287FC0] text-[#FFFFFF] border-[#287FC0] shadow-xs'
+                            : 'bg-[#F5FBFF] text-[#405D75] border-[#D6F0FF] hover:bg-[#EAF7FF] hover:text-[#17324D]'
                         }`}
                       >
                         {isToday ? `Today (${dStr.slice(5)})` : dStr.slice(5)}{' '}
@@ -626,12 +635,12 @@ export const DashboardPage: React.FC = () => {
                 <div
                   role="status"
                   data-testid="checkin-feedback-banner"
-                  className={`mt-4 p-3.5 rounded-lg border text-xs leading-relaxed ${
+                  className={`p-4 rounded-2xl border text-xs font-medium leading-relaxed ${
                     checkinFeedback.type === 'success'
-                      ? 'bg-emerald-950/60 border-emerald-700/80 text-emerald-200'
+                      ? 'bg-[#EAF7FF] border-[#78C6FF] text-[#167A70]'
                       : checkinFeedback.type === 'conflict'
-                        ? 'bg-amber-950/60 border-amber-700/80 text-amber-200'
-                        : 'bg-red-950/60 border-red-800/80 text-red-200'
+                        ? 'bg-[#EAF7FF] border-[#9DD7FF] text-[#17324D]'
+                        : 'bg-[#FFF5F5] border-[#FCA5A5] text-[#991B1B]'
                   }`}
                 >
                   {checkinFeedback.message}
@@ -640,11 +649,11 @@ export const DashboardPage: React.FC = () => {
 
               {/* Check-in State for Active Date */}
               {challenge.status === 'completed' ? (
-                <div className="mt-5 p-4 bg-emerald-950/40 border border-emerald-800/70 rounded-xl space-y-2">
-                  <div className="text-xs font-mono text-emerald-400">
+                <div className="p-4 bg-[#EAF7FF] border border-[#78C6FF] rounded-2xl space-y-2">
+                  <div className="typo-label text-[#167A70] font-semibold">
                     Challenge Completed · 0 Units Remaining
                   </div>
-                  <p className="text-sm text-slate-200 leading-relaxed">
+                  <p className="typo-body">
                     You carved all 66 units of this mountain down to a peaceful
                     alpine valley. Completed challenges are locked from ordinary
                     daily check-ins.
@@ -653,21 +662,21 @@ export const DashboardPage: React.FC = () => {
               ) : checkinForActiveDate ? (
                 <div
                   data-testid="today-checkin-complete-card"
-                  className="mt-5 p-4 bg-[#090E16] border border-slate-800 rounded-xl space-y-3"
+                  className="p-4 bg-[#F5FBFF] border border-[#D6F0FF] rounded-2xl space-y-4"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono text-slate-400">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="typo-label">
                       Confirmed Record for {activeDate}
                     </span>
                     <span
-                      className={`text-xs font-mono font-semibold ${
+                      className={`text-xs font-heading font-semibold ${
                         checkinForActiveDate.result === 'success'
-                          ? 'text-emerald-400'
-                          : 'text-amber-400'
+                          ? 'text-[#167A70]'
+                          : 'text-[#58738A]'
                       }`}
                     >
                       {checkinForActiveDate.result === 'success'
-                        ? 'Goal Met (-1 Unit)'
+                        ? 'I stayed on track (-1 Unit)'
                         : 'Setback Logged (+1 Unit)'}
                     </span>
                   </div>
@@ -675,17 +684,17 @@ export const DashboardPage: React.FC = () => {
                   {/* Display stored journal reflection note */}
                   <div
                     data-testid="saved-journal-note-display"
-                    className="p-3 rounded-lg bg-[#0D1520] border border-slate-800/90 text-xs"
+                    className="p-4 rounded-2xl bg-[#FFFFFF] border border-[#D6F0FF] space-y-2 text-xs"
                   >
-                    <div className="flex items-center justify-between text-slate-400 mb-1">
-                      <span className="font-mono">Daily Reflection Journal</span>
+                    <div className="flex items-center justify-between">
+                      <span className="typo-label">Daily Reflection Journal</span>
                       <button
                         type="button"
                         onClick={() => {
                           setEditingNoteText(checkinForActiveDate.note || '');
                           setIsEditingExistingNote((prev) => !prev);
                         }}
-                        className="text-emerald-400 hover:text-emerald-300 underline underline-offset-4 cursor-pointer"
+                        className="text-[#287FC0] hover:text-[#17324D] font-semibold underline underline-offset-4 cursor-pointer"
                       >
                         {isEditingExistingNote
                           ? 'Cancel'
@@ -702,7 +711,7 @@ export const DashboardPage: React.FC = () => {
                             checkinForActiveDate.id,
                           )
                         }
-                        className="space-y-2 mt-2"
+                        className="space-y-2"
                       >
                         <textarea
                           rows={2}
@@ -711,39 +720,39 @@ export const DashboardPage: React.FC = () => {
                           onChange={(e) => setEditingNoteText(e.target.value)}
                           placeholder="Write your reflection for this check-in..."
                           aria-label="Edit reflection journal note"
-                          className="w-full px-3 py-2 bg-[#090E16] border border-slate-700 rounded-lg text-xs text-white"
+                          className="w-full min-h-[64px] p-3 bg-[#F5FBFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D]"
                         />
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-mono text-slate-500">
+                          <span className="typo-label font-stats">
                             {editingNoteText.length}/280
                           </span>
                           <button
                             type="submit"
                             disabled={savingExistingNote}
-                            className="px-3 py-1.5 text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg cursor-pointer"
+                            className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
                           >
                             {savingExistingNote ? 'Saving...' : 'Save Note'}
                           </button>
                         </div>
                       </form>
                     ) : checkinForActiveDate.note ? (
-                      <p className="text-slate-100 leading-relaxed">
+                      <p className="text-[#17324D] leading-relaxed">
                         “{checkinForActiveDate.note}”
                       </p>
                     ) : (
-                      <p className="text-slate-500 italic">
+                      <p className="text-[#58738A] italic">
                         No reflection note added for this date yet.
                       </p>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() =>
                         setPendingAction(checkinForActiveDate.result)
                       }
-                      className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                      className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-surface cursor-pointer"
                     >
                       Test Duplicate Check-in Protection
                     </button>
@@ -751,7 +760,7 @@ export const DashboardPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowCorrectionForm((prev) => !prev)}
-                      className="px-3 py-1.5 text-xs font-medium text-emerald-400 hover:text-emerald-300 bg-slate-900 border border-slate-700 rounded-lg transition-colors cursor-pointer"
+                      className="min-h-[48px] px-4 py-2 text-xs font-semibold text-[#287FC0] hover:text-[#17324D] bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl transition-colors cursor-pointer"
                     >
                       {showCorrectionForm
                         ? 'Close Correction Form'
@@ -762,19 +771,19 @@ export const DashboardPage: React.FC = () => {
                   {showCorrectionForm && (
                     <form
                       onSubmit={handleCorrectCheckin}
-                      className="mt-3 pt-3 border-t border-slate-800 space-y-3"
+                      className="pt-4 border-t border-[#D6F0FF] space-y-4"
                     >
-                      <div className="text-xs text-slate-300">
+                      <div className="text-xs text-[#405D75]">
                         Switch{' '}
-                        <span className="font-mono text-white">
+                        <span className="font-semibold text-[#17324D]">
                           {activeDate}
                         </span>{' '}
                         from{' '}
-                        <strong className="text-white">
+                        <strong className="text-[#17324D]">
                           {checkinForActiveDate.result}
                         </strong>{' '}
                         to{' '}
-                        <strong className="text-emerald-400">
+                        <strong className="text-[#287FC0]">
                           {checkinForActiveDate.result === 'success'
                             ? 'relapse (+1 unit)'
                             : 'success (-1 unit)'}
@@ -788,12 +797,12 @@ export const DashboardPage: React.FC = () => {
                         value={correctionReason}
                         onChange={(e) => setCorrectionReason(e.target.value)}
                         placeholder="Reason for correction (recorded in audit log)..."
-                        className="w-full px-3 py-2 bg-[#0D1520] border border-slate-700 rounded-lg text-xs text-white"
+                        className="w-full min-h-[48px] px-4 py-2 bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D]"
                       />
                       <button
                         type="submit"
                         disabled={submittingCorrection}
-                        className="px-3.5 py-2 text-xs font-semibold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg transition-colors cursor-pointer"
+                        className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
                       >
                         {submittingCorrection
                           ? 'Applying Audited Correction...'
@@ -803,17 +812,17 @@ export const DashboardPage: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <div className="mt-5 space-y-4">
-                  {/* Daily Reflection Journal Input (Always available before or during check-in) */}
-                  <div className="p-3.5 rounded-xl bg-[#090E16] border border-slate-800/90 space-y-2">
+                <div className="space-y-4">
+                  {/* Daily Reflection Journal Input */}
+                  <div className="p-4 rounded-2xl bg-[#F5FBFF] border border-[#D6F0FF] space-y-2">
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="checkin-note-input"
-                        className="text-xs font-semibold text-slate-200"
+                        className="text-xs font-heading font-semibold text-[#17324D]"
                       >
                         Daily Journal Reflection Note (Optional)
                       </label>
-                      <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                      <span className="typo-label font-stats">
                         {checkinNote.length}/280
                       </span>
                     </div>
@@ -825,15 +834,15 @@ export const DashboardPage: React.FC = () => {
                       onChange={(e) => setCheckinNote(e.target.value)}
                       placeholder="What helped you stay grounded today, or what did you notice?"
                       data-testid="daily-journal-note-input"
-                      className="w-full px-3 py-2 bg-[#0D1520] border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+                      className="w-full min-h-[64px] p-3 bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl text-xs text-[#17324D] placeholder-[#58738A] focus:outline-none focus:border-[#287FC0]"
                     />
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       {JOURNAL_PROMPTS.map((promptText, idx) => (
                         <button
                           key={idx}
                           type="button"
                           onClick={() => setCheckinNote(promptText)}
-                          className="text-[11px] text-slate-400 hover:text-emerald-300 bg-[#0D1520] hover:bg-slate-800 border border-slate-800 px-2 py-1 rounded transition-colors cursor-pointer text-left truncate max-w-full"
+                          className="min-h-[40px] text-xs text-[#287FC0] hover:text-[#17324D] bg-[#FFFFFF] hover:bg-[#EAF7FF] border border-[#D6F0FF] px-3 py-1.5 rounded-xl transition-colors cursor-pointer text-left truncate max-w-full"
                         >
                           + “{promptText.slice(0, 42)}…”
                         </button>
@@ -841,27 +850,33 @@ export const DashboardPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Two Daily Check-in Action Cards: SUCCESS & RELAPSE */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <button
                       type="button"
                       onClick={() => {
                         setPendingAction('success');
                         setCheckinFeedback(null);
                       }}
-                      className={`p-4 rounded-xl border text-left transition-colors cursor-pointer ${
+                      className={`min-h-[96px] p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
                         pendingAction === 'success'
-                          ? 'bg-emerald-950/70 border-emerald-400 text-white'
-                          : 'bg-[#090E16] border-slate-800 hover:border-emerald-600/70 text-slate-100'
+                          ? 'bg-[#EAF7FF] border-[#287FC0] ring-2 ring-[#78C6FF] shadow-sm'
+                          : 'bg-[#F5FBFF] border-[#D6F0FF] hover:bg-[#EAF7FF] hover:border-[#78C6FF]'
                       }`}
                     >
-                      <div className="text-xs font-mono text-emerald-400">
-                        -1 Mountain Unit
+                      <div className="flex items-center justify-between">
+                        <span className="typo-label text-[#167A70] font-semibold">
+                          -1 Mountain Unit
+                        </span>
+                        <span className="text-xs font-semibold text-[#167A70]">
+                          ✓ Success
+                        </span>
                       </div>
-                      <div className="text-sm font-semibold mt-1">
-                        I met my goal
+                      <div className="typo-card-heading">
+                        I stayed on track
                       </div>
-                      <div className="text-xs text-slate-400 mt-1">
-                        Carves 1 unit off the peak
+                      <div className="typo-label">
+                        I met my goal · Carves 1 unit off the peak
                       </div>
                     </button>
 
@@ -871,20 +886,25 @@ export const DashboardPage: React.FC = () => {
                         setPendingAction('relapse');
                         setCheckinFeedback(null);
                       }}
-                      className={`p-4 rounded-xl border text-left transition-colors cursor-pointer ${
+                      className={`min-h-[96px] p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-2 ${
                         pendingAction === 'relapse'
-                          ? 'bg-amber-950/70 border-amber-400 text-white'
-                          : 'bg-[#090E16] border-slate-800 hover:border-amber-600/70 text-slate-100'
+                          ? 'bg-[#EAF7FF] border-[#58738A] ring-2 ring-[#9DD7FF] shadow-sm'
+                          : 'bg-[#F5FBFF] border-[#D6F0FF] hover:bg-[#EAF7FF] hover:border-[#9DD7FF]'
                       }`}
                     >
-                      <div className="text-xs font-mono text-amber-400">
-                        +1 Mountain Unit
+                      <div className="flex items-center justify-between">
+                        <span className="typo-label text-[#58738A] font-semibold">
+                          +1 Mountain Unit
+                        </span>
+                        <span className="text-xs font-semibold text-[#58738A]">
+                          + Setback
+                        </span>
                       </div>
-                      <div className="text-sm font-semibold mt-1">
+                      <div className="typo-card-heading">
                         I had a setback
                       </div>
-                      <div className="text-xs text-slate-400 mt-1">
-                        Preserves all past successes
+                      <div className="typo-label">
+                        Supportive log · Preserves all past successes
                       </div>
                     </button>
                   </div>
@@ -896,16 +916,16 @@ export const DashboardPage: React.FC = () => {
                 <div
                   role="region"
                   aria-label="Confirm Daily Check-in"
-                  className="mt-4 p-4 rounded-xl bg-[#090E16] border border-slate-700 space-y-3"
+                  className="p-4 rounded-2xl bg-[#EAF7FF] border border-[#78C6FF] space-y-4 transition-all"
                 >
-                  <div className="text-xs font-semibold text-white">
+                  <div className="text-sm font-heading font-semibold text-[#17324D]">
                     Confirm Check-in for {activeDate}:
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
+                  <p className="text-xs text-[#405D75] leading-relaxed">
                     {pendingAction === 'success' ? (
                       <>
-                        Confirming <strong>“I met my goal”</strong> will remove{' '}
-                        <strong className="text-emerald-400">1 unit</strong>{' '}
+                        Confirming <strong className="text-[#17324D]">“I stayed on track”</strong> will remove{' '}
+                        <strong className="text-[#167A70]">1 unit</strong>{' '}
                         (from {challenge.remainingUnits} to{' '}
                         {Math.max(0, challenge.remainingUnits - 1)} units) and
                         increase your successful days to{' '}
@@ -913,26 +933,26 @@ export const DashboardPage: React.FC = () => {
                       </>
                     ) : (
                       <>
-                        Confirming <strong>“I had a setback”</strong> will add{' '}
-                        <strong className="text-amber-400">1 unit</strong> (from{' '}
+                        Confirming <strong className="text-[#17324D]">“I had a setback”</strong> will add{' '}
+                        <strong className="text-[#17324D]">1 unit</strong> (from{' '}
                         {challenge.remainingUnits} to{' '}
                         {challenge.remainingUnits + 1} units). Your{' '}
                         {challenge.successfulDays} historical successful day(s)
-                        will remain untouched.
+                        remain permanently preserved.
                       </>
                     )}
                   </p>
                   {checkinNote.trim() && (
-                    <div className="text-xs text-emerald-300 bg-[#0D1520] border border-slate-800 rounded p-2">
+                    <div className="text-xs text-[#17324D] bg-[#FFFFFF] border border-[#D6F0FF] rounded-xl p-2">
                       Journal Reflection: “{checkinNote.trim()}”
                     </div>
                   )}
 
-                  <div className="flex items-center justify-end gap-2 pt-1">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setPendingAction(null)}
-                      className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 rounded-lg cursor-pointer"
+                      className="min-h-[48px] px-4 py-2 text-xs font-semibold text-[#17324D] bg-[#FFFFFF] hover:bg-[#BCE7FF] border border-[#D6F0FF] rounded-xl cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -941,11 +961,7 @@ export const DashboardPage: React.FC = () => {
                       disabled={submittingCheckin}
                       onClick={handleConfirmCheckin}
                       data-testid="confirm-checkin-button"
-                      className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                        pendingAction === 'success'
-                          ? 'bg-emerald-400 hover:bg-emerald-300 text-slate-950'
-                          : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
-                      }`}
+                      className="min-h-[48px] px-4 py-2 rounded-xl mtn-btn-primary cursor-pointer"
                     >
                       {submittingCheckin
                         ? 'Saving to Database...'
@@ -959,49 +975,51 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {/* Recent Journey Activity Summary with Journal Notes */}
-            <div className="pt-4 border-t border-slate-800/80">
-              <div className="flex items-center justify-between text-xs text-slate-400 mb-2.5">
-                <span>Recent Journey & Journal Log</span>
+            <div className="pt-4 border-t border-[#D6F0FF] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="typo-label text-[#17324D] font-semibold">
+                  Recent Journey & Journal Log
+                </span>
                 <Link
                   to={`/history/${challenge.id}`}
-                  className="text-emerald-400 hover:text-emerald-300 underline underline-offset-4"
+                  className="text-xs font-semibold text-[#287FC0] hover:text-[#17324D] underline underline-offset-4"
                 >
                   Open Calendar & Journal View
                 </Link>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {windowDates.map((dStr) => {
                   const item = checkins.find((c) => c.localDate === dStr);
                   return (
                     <div
                       key={dStr}
-                      className="py-2 px-3 rounded bg-[#090E16] border border-slate-800/70 text-xs"
+                      className="p-3 rounded-xl bg-[#F5FBFF] border border-[#D6F0FF] text-xs space-y-1"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-slate-300 tabular-nums">
+                        <span className="font-stats font-semibold text-[#17324D]">
                           {dStr}
                         </span>
                         {item ? (
                           <span
-                            className={`font-mono font-medium tabular-nums ${
+                            className={`font-heading font-semibold ${
                               item.result === 'success'
-                                ? 'text-emerald-400'
-                                : 'text-amber-400'
+                                ? 'text-[#167A70]'
+                                : 'text-[#58738A]'
                             }`}
                           >
                             {item.result === 'success'
-                              ? 'Goal Met (-1u)'
+                              ? 'I stayed on track (-1u)'
                               : 'Setback (+1u)'}
                           </span>
                         ) : (
-                          <span className="font-mono text-slate-500">
+                          <span className="text-[#58738A]">
                             No check-in (0 change)
                           </span>
                         )}
                       </div>
                       {item?.note && (
-                        <div className="text-[11px] text-slate-300 mt-1 italic truncate">
+                        <div className="text-xs text-[#405D75] italic truncate">
                           Journal: “{item.note}”
                         </div>
                       )}
@@ -1019,19 +1037,19 @@ export const DashboardPage: React.FC = () => {
         {/* Non-Punitive Milestones Strip */}
         <section
           aria-label="Challenge Milestones"
-          className="bg-[#0D1520] border border-slate-800 rounded-xl p-6"
+          className="mtn-card p-4 sm:p-6 space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 className="text-lg font-bold text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-2">
+              <h2 className="typo-section-heading">
                 Cumulative Effort Milestones
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="typo-label">
                 Milestones measure cumulative successful check-ins (7, 14, 30,
                 45, 66 days) and are never revoked after a setback.
               </p>
             </div>
-            <div className="text-xs font-mono text-slate-300 tabular-nums">
+            <div className="text-xs font-stats font-semibold text-[#287FC0]">
               {achievements.length} / {ACHIEVEMENT_MILESTONES.length} Unlocked
             </div>
           </div>
@@ -1050,22 +1068,22 @@ export const DashboardPage: React.FC = () => {
               return (
                 <div
                   key={m.type}
-                  className={`p-4 rounded-xl border ${
+                  className={`p-4 rounded-2xl border space-y-2 ${
                     isReached
-                      ? 'bg-emerald-950/30 border-emerald-700/70'
-                      : 'bg-[#090E16] border-slate-800/80 opacity-75'
+                      ? 'bg-[#EAF7FF] border-[#78C6FF]'
+                      : 'bg-[#F5FBFF] border-[#D6F0FF]'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs font-mono">
+                  <div className="flex items-center justify-between text-xs font-heading font-semibold">
                     <span
                       className={
-                        isReached ? 'text-emerald-400' : 'text-slate-500'
+                        isReached ? 'text-[#167A70]' : 'text-[#829BAD]'
                       }
                     >
-                      {isReached ? 'UNLOCKED' : 'LOCKED'}
+                      {isReached ? 'Unlocked' : 'Locked'}
                     </span>
                     {m.requiredSuccessfulDays && (
-                      <span className="text-slate-400 tabular-nums">
+                      <span className="text-[#58738A] font-stats">
                         {Math.min(
                           challenge.successfulDays,
                           m.requiredSuccessfulDays,
@@ -1074,10 +1092,10 @@ export const DashboardPage: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <div className="text-sm font-semibold text-white mt-1">
+                  <div className="typo-card-heading">
                     {m.title}
                   </div>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  <p className="typo-label text-[#405D75]">
                     {m.measurementRule}
                   </p>
                 </div>

@@ -1,35 +1,55 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @layer base {
   /* ==========================================================================
-     Green CSS-Variable Theme — Permanent Dark Mode (WCAG AA)
+     MOUNTAIN 66 — Official Sky & Snow Blue Palette + Typography System
      ========================================================================== */
   :root {
-    --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    /* Font Families */
+    --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-stats: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
-    /* Primary Alpine Green Palette */
-    --color-primary-green: #10b981;
-    --color-primary-green-dark: #047857;
-    --color-primary-green-light: #6ee7b7;
-    --color-accent-sunrise: #f59e0b;
+    /* Official Color Palette */
+    --color-primary-blue: #78C6FF;
+    --color-sky-blue: #9DD7FF;
+    --color-light-blue: #BCE7FF;
+    --color-pale-blue: #D6F0FF;
+    --color-ice-white: #EAF7FF;
+    --color-snow-white: #F5FBFF;
+    --color-card-white: #FFFFFF;
 
-    /* Neutral Surfaces & Text (Dark Mode — WCAG AAA/AA contrast) */
-    --color-bg-primary: #090e16;
-    --color-bg-surface: #0d1520;
-    --color-bg-elevated: #111c2a;
-    --color-text-primary: #f8fafc;
-    --color-text-secondary: #cbd5e1;
-    --color-text-muted: #94a3b8;
-    --color-border: #1e293b;
-    --color-focus-ring: #34d399;
-    color-scheme: dark;
+    /* Official Typography Colors */
+    --color-heading-primary: #17324D;
+    --color-body-text: #405D75;
+    --color-secondary-text: #58738A;
+    --color-link: #287FC0;
+    --color-button-text: #FFFFFF;
+    --color-success-text: #167A70;
+    --color-disabled-text: #829BAD;
+
+    /* Surface & Focus Tokens */
+    --color-bg-primary: #F5FBFF;
+    --color-bg-secondary: #EAF7FF;
+    --color-bg-card: #FFFFFF;
+    --color-border: #D6F0FF;
+    --color-hover-bg: #BCE7FF;
+    --color-focus-ring: #287FC0;
+
+    /* Rule 1: Strict 3-Step Mobile Spacing Scale (8px, 16px, 24px) */
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --touch-target-min: 48px;
+    color-scheme: light;
   }
 
   /* ==========================================================================
-     TASK 1 & 2: Universal Box-Sizing, Zero Horizontal Scroll & Media Bounds
+     Universal Box-Sizing, Zero Horizontal Scroll & Media Bounds
      ========================================================================== */
   *,
   *::before,
@@ -45,14 +65,20 @@
     margin: 0;
     padding: 0;
     scroll-behavior: smooth;
+    background-color: var(--color-snow-white);
+    color: var(--color-body-text);
   }
 
   body {
-    font-family: var(--font-sans);
-    background-color: var(--color-bg-primary);
-    color: var(--color-text-primary);
-    letter-spacing: 0.01em;
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: 15.5px;
+    line-height: 1.65;
+    letter-spacing: 0.005em;
+    background-color: var(--color-snow-white);
+    color: var(--color-body-text);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     overflow-wrap: break-word;
     word-break: break-word;
   }
@@ -75,17 +101,41 @@
     overflow-x: auto;
   }
 
+  /* ==========================================================================
+     Typography Hierarchy Rules (Plus Jakarta Sans & Inter)
+     ========================================================================== */
   h1,
   h2,
   h3,
-  h4 {
-    font-family: var(--font-display);
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    color: var(--color-heading-primary);
     text-wrap: balance;
+    letter-spacing: -0.02em;
   }
 
-  /* ==========================================================================
-     TASK 27: Accessible Keyboard Focus & Interactive States
-     ========================================================================== */
+  p {
+    font-family: var(--font-body);
+    color: var(--color-body-text);
+    line-height: 1.65;
+  }
+
+  button {
+    font-family: var(--font-heading);
+    font-weight: 600;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    color: var(--color-disabled-text);
+    cursor: not-allowed;
+  }
+
+  /* Accessible Keyboard Focus & Interactive States */
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
@@ -97,9 +147,7 @@
     outline-offset: 2px !important;
   }
 
-  /* ==========================================================================
-     REDUCED MOTION COMPLIANCE
-     ========================================================================== */
+  /* Reduced Motion Compliance */
   @media (prefers-reduced-motion: reduce) {
     html,
     body {
@@ -115,4 +163,170 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* ==========================================================================
+   Semantic Typography & Design System Utilities
+   ========================================================================== */
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-stats {
+  font-family: var(--font-stats);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hero headings: 800 weight, 48–64px */
+.typo-hero {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(2.75rem, 5vw, 4rem);
+  line-height: 1.1;
+  letter-spacing: -0.028em;
+  color: #17324D;
+}
+
+/* Page headings: 700 weight, 32px */
+.typo-page-heading {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 2.5vw, 2rem);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: #17324D;
+}
+
+/* Section headings: 700 weight, 22px */
+.typo-section-heading {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.375rem;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+  color: #17324D;
+}
+
+/* Card headings: 600 weight, 18px */
+.typo-card-heading {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+  color: #17324D;
+}
+
+/* Body: 400 weight, 15–16px */
+.typo-body {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 0.96875rem;
+  line-height: 1.65;
+  letter-spacing: 0.005em;
+  color: #405D75;
+}
+
+/* Buttons: 600 weight, 14–16px */
+.typo-button {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  letter-spacing: 0.005em;
+}
+
+/* Small labels: 500 weight, 12px */
+.typo-label {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: #58738A;
+}
+
+/* Statistics: 800 weight, 36–48px */
+.typo-stat {
+  font-family: var(--font-stats);
+  font-weight: 800;
+  font-size: clamp(2.25rem, 3.2vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: #17324D;
+}
+
+/* Frosted & Soft Neumorphic Surface Cards */
+.mtn-card {
+  background-color: #FFFFFF;
+  border: 1px solid #D6F0FF;
+  border-radius: 1rem;
+  box-shadow: 0 8px 28px -6px rgba(23, 50, 77, 0.06), 0 2px 6px -1px rgba(120, 198, 255, 0.12);
+}
+
+.mtn-card-ice {
+  background-color: #EAF7FF;
+  border: 1px solid #D6F0FF;
+  border-radius: 1rem;
+  box-shadow: 0 4px 16px -4px rgba(23, 50, 77, 0.05);
+}
+
+/* Official Primary & Secondary Buttons with #FFFFFF Button Text (WCAG AA compliant) */
+.mtn-btn-primary {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, #4BA8E8 0%, #287FC0 100%);
+  border: 1px solid #78C6FF;
+  box-shadow: 0 4px 14px rgba(40, 127, 192, 0.24);
+  transition: all 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mtn-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #3A99DC 0%, #1F6CA6 100%);
+  border-color: #9DD7FF;
+  box-shadow: 0 6px 18px rgba(40, 127, 192, 0.32);
+  transform: translateY(-1px);
+}
+
+.mtn-btn-primary:disabled {
+  background: #D6F0FF;
+  border-color: #D6F0FF;
+  color: #829BAD;
+  box-shadow: none;
+}
+
+.mtn-btn-sky {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: #17324D;
+  background-color: #9DD7FF;
+  border: 1px solid #78C6FF;
+  transition: all 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mtn-btn-sky:hover:not(:disabled) {
+  background-color: #BCE7FF;
+}
+
+.mtn-btn-surface {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #17324D;
+  background-color: #EAF7FF;
+  border: 1px solid #D6F0FF;
+  transition: all 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mtn-btn-surface:hover:not(:disabled) {
+  background-color: #BCE7FF;
+  border-color: #9DD7FF;
 }

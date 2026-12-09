@@ -22,7 +22,6 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(value);
       } else {
-        // Fallback for older browsers without Clipboard API
         const textarea = document.createElement('textarea');
         textarea.value = value;
         textarea.setAttribute('readonly', '');
@@ -36,7 +35,6 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      // Fallback if clipboard permission was denied
       const textarea = document.createElement('textarea');
       textarea.value = value;
       document.body.appendChild(textarea);
@@ -57,10 +55,10 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
       onClick={handleCopy}
       aria-label={ariaLabel || `${label}: ${value}`}
       data-testid="copy-to-clipboard-btn"
-      className={`min-h-[38px] px-3 py-1.5 text-xs font-mono font-semibold rounded-lg border transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+      className={`min-h-[48px] px-4 py-2 text-xs font-heading font-semibold rounded-xl border transition-colors inline-flex items-center gap-2 cursor-pointer ${
         copied
-          ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300'
-          : 'bg-[#090E16] border-slate-700 text-slate-200 hover:border-emerald-400 hover:text-white'
+          ? 'bg-[#EAF7FF] border-[#167A70] text-[#167A70]'
+          : 'bg-[#FFFFFF] border-[#D6F0FF] text-[#17324D] hover:bg-[#BCE7FF] hover:border-[#78C6FF]'
       } ${className}`}
     >
       <span aria-live="polite">{copied ? copiedLabel : label}</span>

@@ -8,38 +8,39 @@ export const SiteFooter: React.FC = () => {
     <footer
       role="contentinfo"
       data-testid="site-footer"
-      className="border-t border-slate-800/80 px-6 py-10 text-xs text-slate-400 bg-[#090E16]"
+      className="border-t border-[#D6F0FF] px-4 sm:px-6 pt-6 pb-24 md:py-10 text-xs text-[#58738A] bg-[#EAF7FF]"
     >
-      <div className="max-w-7xl mx-auto space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
           {/* Column 1: Brand & Clickable Homepage Logo */}
-          <div className="md:col-span-5 space-y-2.5">
+          <div className="md:col-span-5 space-y-2">
             <Link
               to="/"
               data-testid="footer-home-logo"
-              className="inline-block text-base font-bold tracking-tight text-white hover:text-emerald-400 transition-colors"
+              className="inline-block font-heading text-base font-extrabold tracking-tight text-[#17324D] hover:text-[#287FC0] transition-colors"
             >
               MOUNTAIN 66
             </Link>
-            <p className="text-xs text-slate-300 leading-relaxed max-w-sm">
-              Visual 66-unit procedural 3D mountain habit companion. Self-tracking
-              motivational tool—not medical, psychological, or therapeutic care.
+            <p className="text-xs text-[#405D75] leading-relaxed max-w-sm">
+              A peaceful journey through a beautiful blue world. Visual 66-unit
+              procedural 3D mountain habit companion—self-tracking motivational
+              tool, not medical or therapeutic care.
             </p>
           </div>
 
-          {/* Column 2: Core Product Links (Deduplicated & Verified) */}
+          {/* Column 2: Core Product Links */}
           <nav
             aria-label="Footer Product Navigation"
             className="md:col-span-4 space-y-2"
           >
-            <div className="text-xs font-semibold text-white uppercase tracking-wider">
+            <div className="text-xs font-semibold font-heading text-[#17324D]">
               Mountain Workspace
             </div>
-            <ul className="grid grid-cols-2 gap-2 pt-1">
+            <ul className="grid grid-cols-2 gap-2">
               <li>
                 <Link
                   to="/"
-                  className="hover:text-emerald-400 transition-colors inline-block py-1"
+                  className="text-[#287FC0] hover:text-[#17324D] transition-colors inline-flex items-center min-h-[40px] py-1 font-medium"
                 >
                   Home Overview
                 </Link>
@@ -47,7 +48,7 @@ export const SiteFooter: React.FC = () => {
               <li>
                 <Link
                   to="/dashboard"
-                  className="hover:text-emerald-400 transition-colors inline-block py-1"
+                  className="text-[#287FC0] hover:text-[#17324D] transition-colors inline-flex items-center min-h-[40px] py-1 font-medium"
                 >
                   Dashboard
                 </Link>
@@ -55,15 +56,15 @@ export const SiteFooter: React.FC = () => {
               <li>
                 <Link
                   to="/mountains"
-                  className="hover:text-emerald-400 transition-colors inline-block py-1"
+                  className="text-[#287FC0] hover:text-[#17324D] transition-colors inline-flex items-center min-h-[40px] py-1 font-medium"
                 >
-                  All Mountains
+                  My Mountains
                 </Link>
               </li>
               <li>
                 <Link
                   to="/onboarding"
-                  className="hover:text-emerald-400 transition-colors inline-block py-1"
+                  className="text-[#287FC0] hover:text-[#17324D] transition-colors inline-flex items-center min-h-[40px] py-1 font-medium"
                 >
                   New Challenge
                 </Link>
@@ -71,15 +72,15 @@ export const SiteFooter: React.FC = () => {
               <li>
                 <Link
                   to="/settings"
-                  className="hover:text-emerald-400 transition-colors inline-block py-1"
+                  className="text-[#287FC0] hover:text-[#17324D] transition-colors inline-flex items-center min-h-[40px] py-1 font-medium"
                 >
-                  Settings & Alerts
+                  Profile & Alerts
                 </Link>
               </li>
               <li>
                 <a
                   href="/#faq"
-                  className="hover:text-emerald-400 transition-colors inline-block py-1"
+                  className="text-[#287FC0] hover:text-[#17324D] transition-colors inline-flex items-center min-h-[40px] py-1 font-medium"
                 >
                   66-Unit FAQ
                 </a>
@@ -92,14 +93,14 @@ export const SiteFooter: React.FC = () => {
             aria-label="Footer Account and Legal Navigation"
             className="md:col-span-3 space-y-2"
           >
-            <div className="text-xs font-semibold text-white uppercase tracking-wider">
+            <div className="text-xs font-semibold font-heading text-[#17324D]">
               Account & Privacy
             </div>
-            <ul className="space-y-1.5 pt-1">
+            <ul className="space-y-2">
               <li>
                 <Link
                   to="/login"
-                  className="hover:text-emerald-400 transition-colors inline-block py-1"
+                  className="text-[#287FC0] hover:text-[#17324D] transition-colors inline-flex items-center min-h-[40px] py-1 font-medium"
                 >
                   Sign In
                 </Link>
@@ -107,7 +108,7 @@ export const SiteFooter: React.FC = () => {
               <li>
                 <Link
                   to="/signup"
-                  className="hover:text-emerald-400 transition-colors inline-block py-1"
+                  className="text-[#287FC0] hover:text-[#17324D] transition-colors inline-flex items-center min-h-[40px] py-1 font-medium"
                 >
                   Create Account
                 </Link>
@@ -115,7 +116,7 @@ export const SiteFooter: React.FC = () => {
               <li>
                 <Link
                   to="/privacy"
-                  className="hover:text-emerald-400 transition-colors inline-block py-1"
+                  className="text-[#287FC0] hover:text-[#17324D] transition-colors inline-flex items-center min-h-[40px] py-1 font-medium"
                 >
                   Privacy & Cookie Policy
                 </Link>
@@ -125,11 +126,11 @@ export const SiteFooter: React.FC = () => {
         </div>
 
         {/* Bottom Copyright & Last Updated Bar */}
-        <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-400">
+        <div className="pt-4 border-t border-[#D6F0FF] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#58738A]">
           <div data-testid="footer-copyright">
             © {currentYear} MOUNTAIN 66. All rights reserved.
           </div>
-          <div className="font-mono text-slate-400" data-testid="footer-last-updated">
+          <div className="font-stats text-[#58738A]" data-testid="footer-last-updated">
             Last updated: <time dateTime="2026-12-09">December 9, 2026</time>
           </div>
         </div>
