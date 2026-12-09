@@ -431,3 +431,30 @@ test('Cloudflare Pages Function Web Fetch API router issues signed demo tokens a
   );
   assert.equal(forgedRes.status, 401);
 });
+
+test('Cloudflare Worker entry point performs zero disallowed global-scope operations (code 10021) and works without DB bindings', async () => {
+  const origGetRandomValues = globalThis.crypto.getRandomValues.bind(globalThis.crypto);
+  const origRandomUUID = globalThis.crypto.randomUUID.bind(globalThis.crypto);
+  let globalScopeCalled = false;
+
+  // Guard globalThis.crypto during top-level Worker import
+  globalThis.crypto.getRandomValues = (() => {
+    globalScopeCalled = true;
+    throw new Error('Disallowed operation called within global scope (code 10021)');
+  }) as typeof globalThis.crypto.getRandomValues;
+  globalThis.crypto.randomUUID = (() => {
+    globalScopeCalled = true;
+    throw new Error('Disallowed operation called within global scope (code 10021)');
+  }) as typeof globalThis.crypto.randomUUID;
+
+  let workerModule;
+  try {
+    workerModule = await import('../worker/index.ts');
+  } finally {
+    globalThis.crypto.getRandomValues = origGetRandomValues;
+    globalThis.crypto.randomUUID = origRandomUUID;
+  }
+
+  assert.equal(globalScopeCalled, false, 'Worker module must not call random generators in global scope');
+  assert.ok(workerModule.default && typeof workerModule.default.fetch === 'function');
+});

@@ -45,12 +45,8 @@ const GOOGLE_SECURETOKEN_JWK_URL =
 let cachedJwks: JsonWebKeyWithKid[] | null = null;
 let cachedJwksExpiresAt = 0;
 
-// Per-isolate fallback secret when DEMO_SESSION_SECRET is not explicitly configured in preview
-const ISOLATE_FALLBACK_DEMO_SECRET = (() => {
-  const bytes = new Uint8Array(32);
-  globalThis.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-})();
+// Lazily initialized inside request handlers (never in global scope, per Cloudflare Workers code 10021 rule)
+let isolateFallbackDemoSecret: string | null = null;
 
 function getDemoSecret(env?: CloudflareEnv): string {
   if (env?.DEMO_SESSION_SECRET && env.DEMO_SESSION_SECRET.trim().length >= 16) {
@@ -64,7 +60,14 @@ function getDemoSecret(env?: CloudflareEnv): string {
   if (nodeEnvSecret && nodeEnvSecret.trim().length >= 16) {
     return nodeEnvSecret.trim();
   }
-  return ISOLATE_FALLBACK_DEMO_SECRET;
+  if (!isolateFallbackDemoSecret) {
+    const bytes = new Uint8Array(32);
+    globalThis.crypto.getRandomValues(bytes);
+    isolateFallbackDemoSecret = Array.from(bytes, (b) =>
+      b.toString(16).padStart(2, '0'),
+    ).join('');
+  }
+  return isolateFallbackDemoSecret;
 }
 
 export function getFirebaseProjectId(env?: CloudflareEnv): string {

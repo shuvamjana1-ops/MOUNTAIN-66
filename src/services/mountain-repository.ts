@@ -10,6 +10,18 @@ import {
   profiles,
 } from '../db/schema.ts';
 import {
+  edgeCorrectExistingCheckin,
+  edgeCreateChallengeForUser,
+  edgeDeleteUserAccountData,
+  edgeEnsureDemoSeededChallenge,
+  edgeEnsureUserProfile,
+  edgeGetChallengeDetailForUser,
+  edgeListUserChallenges,
+  edgeSubmitAtomicCheckin,
+  edgeUpdateCheckinJournalNote,
+  edgeUpdateUserProfile,
+} from './edge-fallback-store.ts';
+import {
   applyCheckinTransition,
   buildChallengeAnalytics,
   createInitialChallengeState,
@@ -105,8 +117,11 @@ export async function ensureUserProfile(
     displayName: string;
     isDemo?: boolean;
   },
-  dbClient: MountainDatabase = defaultDb,
+  dbClient: MountainDatabase | null = defaultDb,
 ): Promise<UserProfile> {
+  if (!dbClient) {
+    return edgeEnsureUserProfile(params);
+  }
   try {
     const existing = await dbClient
       .select()
@@ -170,8 +185,11 @@ export async function updateUserProfile(
   uid: string,
   input: UpdateProfileInput,
   isDemo = false,
-  dbClient: MountainDatabase = defaultDb,
+  dbClient: MountainDatabase | null = defaultDb,
 ): Promise<UserProfile> {
+  if (!dbClient) {
+    return edgeUpdateUserProfile(uid, input, isDemo);
+  }
   try {
     const updated = await dbClient
       .update(profiles)
@@ -216,8 +234,12 @@ export async function updateUserProfile(
  */
 export async function deleteUserAccountData(
   uid: string,
-  dbClient: MountainDatabase = defaultDb,
+  dbClient: MountainDatabase | null = defaultDb,
 ): Promise<void> {
+  if (!dbClient) {
+    edgeDeleteUserAccountData(uid);
+    return;
+  }
   try {
     await dbClient.delete(profiles).where(eq(profiles.id, uid));
   } catch (error) {
@@ -236,8 +258,11 @@ export async function deleteUserAccountData(
  */
 export async function listUserChallenges(
   uid: string,
-  dbClient: MountainDatabase = defaultDb,
+  dbClient: MountainDatabase | null = defaultDb,
 ): Promise<ChallengeRecord[]> {
+  if (!dbClient) {
+    return edgeListUserChallenges(uid);
+  }
   try {
     const rows = await dbClient
       .select({
@@ -269,8 +294,11 @@ export async function listUserChallenges(
 export async function createChallengeForUser(
   uid: string,
   input: CreateChallengeInput,
-  dbClient: MountainDatabase = defaultDb,
+  dbClient: MountainDatabase | null = defaultDb,
 ): Promise<ChallengeRecord> {
+  if (!dbClient) {
+    return edgeCreateChallengeForUser(uid, input);
+  }
   try {
     return await dbClient.transaction(async (tx) => {
       const habitId = globalThis.crypto.randomUUID();
@@ -344,8 +372,11 @@ export async function createChallengeForUser(
 export async function ensureDemoSeededChallenge(
   uid: string,
   resetToFresh66 = false,
-  dbClient: MountainDatabase = defaultDb,
+  dbClient: MountainDatabase | null = defaultDb,
 ): Promise<ChallengeRecord> {
+  if (!dbClient) {
+    return edgeEnsureDemoSeededChallenge(uid, resetToFresh66);
+  }
   const existing = await listUserChallenges(uid, dbClient);
   if (existing.length > 0 && !resetToFresh66) {
     return existing[0];
@@ -417,7 +448,7 @@ export async function ensureDemoSeededChallenge(
 export async function getChallengeDetailForUser(
   uid: string,
   challengeId: string,
-  dbClient: MountainDatabase = defaultDb,
+  dbClient: MountainDatabase | null = defaultDb,
 ): Promise<{
   challenge: ChallengeRecord;
   checkins: DailyCheckinRecord[];
@@ -427,6 +458,9 @@ export async function getChallengeDetailForUser(
   todayCheckin: DailyCheckinRecord | null;
   analytics: ChallengeAnalyticsSummary;
 }> {
+  if (!dbClient) {
+    return edgeGetChallengeDetailForUser(uid, challengeId);
+  }
   try {
     const rows = await dbClient
       .select({
@@ -559,12 +593,15 @@ export async function submitAtomicCheckin(
     requestedLocalDate?: string;
     note?: string;
   },
-  dbClient: MountainDatabase = defaultDb,
+  dbClient: MountainDatabase | null = defaultDb,
 ): Promise<{
   challenge: ChallengeRecord;
   checkin: DailyCheckinRecord;
   unlockedAchievements: string[];
 }> {
+  if (!dbClient) {
+    return edgeSubmitAtomicCheckin(params);
+  }
   try {
     return await dbClient.transaction(async (tx) => {
       // 1. Verify ownership
@@ -750,12 +787,15 @@ export async function correctExistingCheckin(
     challengeId: string;
     input: CorrectCheckinInput;
   },
-  dbClient: MountainDatabase = defaultDb,
+  dbClient: MountainDatabase | null = defaultDb,
 ): Promise<{
   challenge: ChallengeRecord;
   checkin: DailyCheckinRecord;
   correction: CheckinCorrectionRecord;
 }> {
+  if (!dbClient) {
+    return edgeCorrectExistingCheckin(params);
+  }
   try {
     return await dbClient.transaction(async (tx) => {
       const found = await tx
@@ -911,8 +951,11 @@ export async function updateCheckinJournalNote(
     checkinId: string;
     note: string;
   },
-  dbClient: MountainDatabase = defaultDb,
+  dbClient: MountainDatabase | null = defaultDb,
 ): Promise<DailyCheckinRecord> {
+  if (!dbClient) {
+    return edgeUpdateCheckinJournalNote(params);
+  }
   try {
     const trimmed = params.note.trim();
     const updated = await dbClient

@@ -1,14 +1,15 @@
-import { drizzle } from 'drizzle-orm/node-postgres';
+import { drizzle, NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema.ts';
 
 declare global {
   var _postgresPool: Pool | undefined;
+  var _postgresDrizzleDb: NodePgDatabase<typeof schema> | undefined;
 }
 
 export const createPool = () => {
-  if (!global._postgresPool) {
-    global._postgresPool = new Pool({
+  if (!globalThis._postgresPool) {
+    globalThis._postgresPool = new Pool({
       host: process.env.SQL_HOST,
       user: process.env.SQL_USER,
       password: process.env.SQL_PASSWORD,
@@ -17,13 +18,29 @@ export const createPool = () => {
       connectionTimeoutMillis: 15000,
     });
 
-    global._postgresPool.on('error', (err) => {
+    globalThis._postgresPool.on('error', (err) => {
       console.error('Unexpected error on idle SQL pool client:', err);
     });
   }
-  return global._postgresPool;
+  return globalThis._postgresPool;
 };
 
-const pool = createPool();
+export const getDefaultDb = (): NodePgDatabase<typeof schema> => {
+  if (!globalThis._postgresDrizzleDb) {
+    const pool = createPool();
+    globalThis._postgresDrizzleDb = drizzle(pool, { schema });
+  }
+  return globalThis._postgresDrizzleDb;
+};
 
-export const db = drizzle(pool, { schema });
+// Lazy Proxy so importing src/db/index.ts never performs I/O or Pool creation in Cloudflare Workers global scope
+export const db: NodePgDatabase<typeof schema> = new Proxy(
+  {} as NodePgDatabase<typeof schema>,
+  {
+    get(_target, prop, receiver) {
+      const instance = getDefaultDb();
+      const value = Reflect.get(instance, prop, receiver);
+      return typeof value === 'function' ? value.bind(instance) : value;
+    },
+  },
+);
