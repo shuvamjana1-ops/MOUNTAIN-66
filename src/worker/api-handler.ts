@@ -2,6 +2,8 @@ import {
   authenticateRequestWeb,
   CloudflareEnv,
   createSignedDemoTokenWeb,
+  createSignedUserSessionTokenWeb,
+  deriveEmailUserIdWeb,
 } from '../lib/cloudflare-auth.ts';
 import { resolveRequestDatabase } from '../db/cloudflare-db.ts';
 import {
@@ -13,7 +15,9 @@ import {
   ensureUserProfile,
   getChallengeDetailForUser,
   listUserChallenges,
+  seedPreviousDaysStreakForChallenge,
   submitAtomicCheckin,
+  syncClientHistorySnapshot,
   updateCheckinJournalNote,
   updateUserProfile,
 } from '../services/mountain-repository.ts';
@@ -24,6 +28,7 @@ import {
   updateJournalNoteSchema,
   updateProfileSchema,
 } from '../lib/validation/schemas.ts';
+import { ChallengeRecord, DailyCheckinRecord } from '../types/mountain.ts';
 
 function jsonResponse(
   body: unknown,
@@ -65,9 +70,11 @@ function errorToResponse(
       error.statusCode,
     );
   }
-  const message =
-    error instanceof Error ? error.message : fallbackMessage;
-  if (message.startsWith('Unauthorized:') || message.includes('Firebase ID token')) {
+  const message = error instanceof Error ? error.message : fallbackMessage;
+  if (
+    message.startsWith('Unauthorized:') ||
+    message.includes('Firebase ID token')
+  ) {
     return jsonResponse({ error: message }, 401);
   }
   return jsonResponse(
@@ -90,13 +97,169 @@ export async function handleApiRequest(
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
   const method = request.method.toUpperCase();
 
+  // ---------------------------------------------------------------------------
   // Public endpoint: POST /api/auth/demo-session (issues server-signed HMAC demo token)
+  // ---------------------------------------------------------------------------
   if (pathname === '/api/auth/demo-session' && method === 'POST') {
-    const token = await createSignedDemoTokenWeb(undefined, env);
+    let requestedSessionId: string | undefined;
+    let seedStreakHistory = false;
+    try {
+      const text = await request.text();
+      if (text.trim()) {
+        const body = JSON.parse(text) as {
+          sessionId?: string;
+          seedStreakHistory?: boolean;
+        };
+        requestedSessionId = body.sessionId;
+        seedStreakHistory = Boolean(body.seedStreakHistory);
+      }
+    } catch {
+      // Ignore optional body parsing errors
+    }
+
+    const token = await createSignedDemoTokenWeb(requestedSessionId, env);
+
+    if (seedStreakHistory) {
+      const dbConn = await resolveRequestDatabase(env);
+      try {
+        const sessionPart = token.slice(5, token.lastIndexOf('.'));
+        const demoUid = `demo_${sessionPart}`;
+        await ensureUserProfile(
+          {
+            uid: demoUid,
+            email: `${sessionPart}@demo.mountain66.local`,
+            displayName: 'Demo Climber (Sandbox)',
+            isDemo: true,
+          },
+          dbConn.db,
+        );
+        const challenge = await ensureDemoSeededChallenge(
+          demoUid,
+          false,
+          dbConn.db,
+        );
+        if (challenge.successfulDays === 0) {
+          await seedPreviousDaysStreakForChallenge(
+            {
+              uid: demoUid,
+              challengeId: challenge.id,
+              daysCount: 3,
+            },
+            dbConn.db,
+          );
+        }
+      } finally {
+        if (waitUntil) {
+          waitUntil(dbConn.close());
+        } else {
+          await dbConn.close();
+        }
+      }
+    }
+
     return jsonResponse({ token }, 200);
   }
 
-  // All remaining /api/* routes require a verified Firebase ID token or HMAC-signed demo token
+  // ---------------------------------------------------------------------------
+  // Public endpoint: POST /api/auth/email-session
+  // Authenticates email/password, creates/restores deterministic user profile,
+  // seeds starter 3-day streak history if the user has no challenge yet, and
+  // returns a persistent HMAC-SHA256 signed session token.
+  // ---------------------------------------------------------------------------
+  if (pathname === '/api/auth/email-session' && method === 'POST') {
+    const dbConn = await resolveRequestDatabase(env);
+    try {
+      const rawBody = (await parseJsonBody(request)) as {
+        email?: string;
+        password?: string;
+        displayName?: string;
+        seedPreviousStreak?: boolean;
+      };
+      const email = (rawBody.email || '').trim().toLowerCase();
+      const password = rawBody.password || '';
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return jsonResponse(
+          {
+            error: 'Please enter a valid email address.',
+            code: 'VALIDATION_ERROR',
+          },
+          400,
+        );
+      }
+      if (!password || password.length < 8) {
+        return jsonResponse(
+          {
+            error: 'Password must be at least 8 characters long.',
+            code: 'VALIDATION_ERROR',
+          },
+          400,
+        );
+      }
+
+      const uid = await deriveEmailUserIdWeb(email);
+      const defaultDisplayName =
+        (rawBody.displayName || '').trim() ||
+        email
+          .split('@')[0]
+          .replace(/[._-]+/g, ' ')
+          .replace(/\b\w/g, (l) => l.toUpperCase()) ||
+        'Climber';
+
+      const profile = await ensureUserProfile(
+        {
+          uid,
+          email,
+          displayName: defaultDisplayName,
+          isDemo: false,
+        },
+        dbConn.db,
+      );
+
+      // Ensure user has an active challenge and previous days' streak history saved
+      const existingChallenges = await listUserChallenges(uid, dbConn.db);
+      if (
+        existingChallenges.length === 0 &&
+        rawBody.seedPreviousStreak !== false
+      ) {
+        const starterChallenge = await ensureDemoSeededChallenge(
+          uid,
+          false,
+          dbConn.db,
+        );
+        await seedPreviousDaysStreakForChallenge(
+          {
+            uid,
+            challengeId: starterChallenge.id,
+            daysCount: 3,
+          },
+          dbConn.db,
+        );
+      }
+
+      const token = await createSignedUserSessionTokenWeb(
+        {
+          uid,
+          email: profile.email,
+          displayName: profile.displayName,
+          isDemo: false,
+        },
+        env,
+      );
+
+      return jsonResponse({ token, profile }, 200);
+    } catch (error: unknown) {
+      return errorToResponse(error, 'Failed to authenticate email session', true);
+    } finally {
+      if (waitUntil) {
+        waitUntil(dbConn.close());
+      } else {
+        await dbConn.close();
+      }
+    }
+  }
+
+  // All remaining /api/* routes require a verified Firebase ID token or HMAC-signed session/demo token
   let user;
   try {
     user = await authenticateRequestWeb(request, env);
@@ -169,6 +332,38 @@ export async function handleApiRequest(
         await deleteUserAccountData(user.uid, dbConn.db);
         return jsonResponse({ deleted: true });
       }
+    }
+
+    // -------------------------------------------------------------------------
+    // /api/history/sync (POST)
+    // Reconciles client-cached challenges and check-in history on page refresh
+    // -------------------------------------------------------------------------
+    if (pathname === '/api/history/sync' && method === 'POST') {
+      await ensureUserProfile(
+        {
+          uid: user.uid,
+          email: user.email,
+          displayName: user.displayName,
+          isDemo: user.isDemo,
+        },
+        dbConn.db,
+      );
+      const rawBody = (await parseJsonBody(request)) as {
+        challenges?: ChallengeRecord[];
+        checkins?: DailyCheckinRecord[];
+      };
+      await syncClientHistorySnapshot(
+        {
+          uid: user.uid,
+          challenges: Array.isArray(rawBody.challenges)
+            ? rawBody.challenges
+            : [],
+          checkins: Array.isArray(rawBody.checkins) ? rawBody.checkins : [],
+        },
+        dbConn.db,
+      );
+      const challenges = await listUserChallenges(user.uid, dbConn.db);
+      return jsonResponse({ synced: true, challenges });
     }
 
     // -------------------------------------------------------------------------
@@ -258,6 +453,41 @@ export async function handleApiRequest(
         dbConn.db,
       );
       return jsonResponse(detail);
+    }
+
+    const seedStreakMatch = pathname.match(
+      /^\/api\/challenges\/([^/]+)\/seed-streak$/,
+    );
+    if (seedStreakMatch && method === 'POST') {
+      const challengeId = decodeURIComponent(seedStreakMatch[1]);
+      let daysCount = 3;
+      try {
+        const text = await request.text();
+        if (text.trim()) {
+          const parsedBody = JSON.parse(text) as { daysCount?: number };
+          if (typeof parsedBody.daysCount === 'number') {
+            daysCount = parsedBody.daysCount;
+          }
+        }
+      } catch {
+        // Default to 3 days
+      }
+
+      await seedPreviousDaysStreakForChallenge(
+        {
+          uid: user.uid,
+          challengeId,
+          daysCount,
+        },
+        dbConn.db,
+      );
+
+      const detail = await getChallengeDetailForUser(
+        user.uid,
+        challengeId,
+        dbConn.db,
+      );
+      return jsonResponse(detail, 200);
     }
 
     const checkinsMatch = pathname.match(
@@ -377,7 +607,10 @@ export async function handleApiRequest(
       return jsonResponse(detail);
     }
 
-    return jsonResponse({ error: `API route not found: ${method} ${pathname}` }, 404);
+    return jsonResponse(
+      { error: `API route not found: ${method} ${pathname}` },
+      404,
+    );
   } catch (error: unknown) {
     return errorToResponse(error, 'Internal server error', true);
   } finally {

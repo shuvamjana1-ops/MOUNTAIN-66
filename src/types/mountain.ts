@@ -74,6 +74,9 @@ export interface CheckinCorrectionRecord {
 export interface AchievementMilestoneDefinition {
   type: string;
   requiredSuccessfulDays?: number;
+  requiredCarvedUnits?: number;
+  stageNumber?: number;
+  targetRemainingUnits?: number;
   requiresCompletion?: boolean;
   title: string;
   subtitle: string;

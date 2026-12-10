@@ -9,7 +9,10 @@ import { useAuth } from '../context/AuthContext.tsx';
 import {
   calculateProgressMetrics,
   ACHIEVEMENT_MILESTONES,
+  CARVED_UNIT_MILESTONES,
+  evaluateCarvedUnitMilestones,
 } from '../engine/progress-engine.ts';
+import { CarvedMilestoneBadges } from '../components/mountain/CarvedMilestoneBadges.tsx';
 import { useDailyReminderScheduler } from '../hooks/useDailyReminderScheduler.ts';
 import {
   addDaysToLocalDate,
@@ -65,6 +68,7 @@ export const DashboardPage: React.FC = () => {
     message: string;
   } | null>(null);
   const [last3dBanner, setLast3dBanner] = useState<string | null>(null);
+  const [newlyUnlockedBadges, setNewlyUnlockedBadges] = useState<string[]>([]);
 
   // Editing journal note on an already-logged day
   const [editingNoteText, setEditingNoteText] = useState<string>('');
@@ -141,8 +145,14 @@ export const DashboardPage: React.FC = () => {
     const targetDate = selectedDate || detail.todayLocalDate;
 
     try {
+      const prevTypes = new Set(
+        detail.achievements.map((a) => a.achievementType),
+      );
       const updated = await apiFetch<
-        ChallengeDetailResponse & { latestCheckin: DailyCheckinRecord }
+        ChallengeDetailResponse & {
+          latestCheckin: DailyCheckinRecord;
+          unlockedAchievements?: string[];
+        }
       >(`/api/challenges/${detail.challenge.id}/checkins`, {
         method: 'POST',
         body: JSON.stringify({
@@ -152,6 +162,11 @@ export const DashboardPage: React.FC = () => {
         }),
       });
 
+      const freshlyUnlockedCarved = (updated.unlockedAchievements || []).filter(
+        (t) => t.startsWith('carved_') && !prevTypes.has(t),
+      );
+      setNewlyUnlockedBadges(freshlyUnlockedCarved);
+
       // Update state ONLY after server/database confirms transaction
       setDetail(updated);
       const actionVerb =
@@ -159,10 +174,20 @@ export const DashboardPage: React.FC = () => {
           ? `Goal met (-1 unit) · Mountain carved to ${updated.challenge.remainingUnits} units`
           : `Setback logged (+1 unit) · Mountain adjusted to ${updated.challenge.remainingUnits} units (history preserved)`;
 
-      setLast3dBanner(actionVerb);
+      const rewardCallout =
+        freshlyUnlockedCarved.length > 0
+          ? ` · Reward badge unlocked: ${freshlyUnlockedCarved
+              .map(
+                (t) =>
+                  CARVED_UNIT_MILESTONES.find((m) => m.type === t)?.title || t,
+              )
+              .join(', ')}`
+          : '';
+
+      setLast3dBanner(`${actionVerb}${rewardCallout}`);
       setCheckinFeedback({
         type: 'success',
-        message: `Confirmed for ${targetDate}: ${actionVerb}.`,
+        message: `Confirmed for ${targetDate}: ${actionVerb}${rewardCallout}.`,
       });
       setPendingAction(null);
       setCheckinNote('');
@@ -288,6 +313,38 @@ export const DashboardPage: React.FC = () => {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSeedPreviousStreak = async () => {
+    if (!detail) return;
+    setSubmittingCheckin(true);
+    setCheckinFeedback(null);
+    try {
+      const updated = await apiFetch<ChallengeDetailResponse>(
+        `/api/challenges/${detail.challenge.id}/seed-streak`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ daysCount: 3 }),
+        },
+      );
+      setDetail(updated);
+      const msg = `Previous days streak history saved (${updated.analytics.currentSuccessStreak}-day streak · ${updated.challenge.remainingUnits} units remaining).`;
+      setLast3dBanner(msg);
+      setCheckinFeedback({
+        type: 'success',
+        message: msg,
+      });
+    } catch (err: unknown) {
+      setCheckinFeedback({
+        type: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Failed to save previous days streak history.',
+      });
+    } finally {
+      setSubmittingCheckin(false);
     }
   };
 
@@ -1016,16 +1073,54 @@ export const DashboardPage: React.FC = () => {
           </div>
         </section>
 
-        {/* 5. Secondary Information Sections (Expandable on Mobile 4-col, Multi-Column on Tablet 8-col & Desktop 12-col) */}
-        <div className="mtn-col-half order-4">
+        {/* 5a. Every-11-Units Carved Milestone Reward Badges (Full Grid Span) */}
+        <div className="mtn-col-full order-4">
+          {(() => {
+            const carvedSummary = evaluateCarvedUnitMilestones({
+              remainingUnits: challenge.remainingUnits,
+              initialUnits: challenge.initialUnits,
+              unlockedRecords: achievements,
+            });
+            return (
+              <ExpandableSection
+                title="Mountain Carving Reward Badges (Every 11 Units)"
+                subtitle="Unlock a permanent alpine reward badge every 11 units carved down (11 · 22 · 33 · 44 · 55 · 66 units)."
+                badgeText={`${carvedSummary.unlockedCount} / ${carvedSummary.totalCount} Unlocked`}
+                testId="carved-reward-badges-section"
+                ariaLabel="11-Unit Carved Milestone Reward Badges"
+                defaultOpenMobile={true}
+              >
+                <CarvedMilestoneBadges
+                  remainingUnits={challenge.remainingUnits}
+                  initialUnits={challenge.initialUnits}
+                  achievements={achievements}
+                  newlyUnlockedTypes={newlyUnlockedBadges}
+                />
+              </ExpandableSection>
+            );
+          })()}
+        </div>
+
+        {/* 5b. Secondary Information Sections */}
+        <div className="mtn-col-half order-5">
           <ExpandableSection
             title="Recent Journey & Journal Log"
-            subtitle="Last 5 local calendar dates and reflection entries"
+            subtitle="Persisted previous days streak history and reflection entries"
             badgeText={`${checkins.length} logged`}
-            defaultOpenMobile={false}
+            testId="previous-streak-history-section"
+            defaultOpenMobile={true}
           >
             <div className="space-y-3">
-              <div className="flex items-center justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={submittingCheckin}
+                  onClick={handleSeedPreviousStreak}
+                  data-testid="seed-previous-streak-btn"
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-heading font-semibold text-[#17324D] bg-[#EAF7FF] hover:bg-[#BCE7FF] border border-[#78C6FF] transition-colors cursor-pointer"
+                >
+                  + Save Previous 3-Day Streak
+                </button>
                 <Link
                   to={`/history/${challenge.id}`}
                   className="text-xs font-semibold text-[#287FC0] hover:text-[#17324D] underline underline-offset-4"
@@ -1033,17 +1128,20 @@ export const DashboardPage: React.FC = () => {
                   Open Full Calendar & Journal View →
                 </Link>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2" data-testid="saved-previous-days-list">
                 {windowDates.map((dStr) => {
                   const item = checkins.find((c) => c.localDate === dStr);
                   return (
                     <div
                       key={dStr}
+                      data-testid={`saved-history-day-${dStr}`}
                       className="p-3 rounded-xl bg-[#F5FBFF] border border-[#D6F0FF] text-xs space-y-1"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-stats font-semibold text-[#17324D]">
-                          {dStr}
+                          {dStr === todayLocalDate
+                            ? `Today (${dStr})`
+                            : dStr}
                         </span>
                         {item ? (
                           <span
@@ -1076,11 +1174,17 @@ export const DashboardPage: React.FC = () => {
           </ExpandableSection>
         </div>
 
-        <div className="mtn-col-half order-5">
+        <div className="mtn-col-half order-6">
           <ExpandableSection
             title="Cumulative Effort Milestones"
             subtitle="Milestones measure cumulative successful check-ins (7, 14, 30, 45, 66 days) and are never revoked after a setback."
-            badgeText={`${achievements.length} / ${ACHIEVEMENT_MILESTONES.length} Unlocked`}
+            badgeText={`${ACHIEVEMENT_MILESTONES.filter(
+              (m) =>
+                achievements.some((a) => a.achievementType === m.type) ||
+                (m.requiredSuccessfulDays !== undefined &&
+                  challenge.successfulDays >= m.requiredSuccessfulDays) ||
+                (m.requiresCompletion && challenge.remainingUnits === 0),
+            ).length} / ${ACHIEVEMENT_MILESTONES.length} Unlocked`}
             ariaLabel="Challenge Milestones"
             defaultOpenMobile={false}
           >
@@ -1134,7 +1238,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* 6. Daily Check-in Reminder & Browser Push Notification Panel */}
-        <div className="mtn-col-full order-6">
+        <div className="mtn-col-full order-7">
           <NotificationSettingsPanel compact />
         </div>
       </div>

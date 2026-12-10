@@ -14,7 +14,11 @@ import {
   ResponsivePageShell,
 } from '../components/layout/ResponsiveLayout.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
-import { ACHIEVEMENT_MILESTONES } from '../engine/progress-engine.ts';
+import {
+  ACHIEVEMENT_MILESTONES,
+  evaluateCarvedUnitMilestones,
+} from '../engine/progress-engine.ts';
+import { CarvedMilestoneBadges } from '../components/mountain/CarvedMilestoneBadges.tsx';
 import {
   AchievementRecord,
   ChallengeAnalyticsSummary,
@@ -261,12 +265,44 @@ export const AnalyticsPage: React.FC = () => {
           </div>
         </section>
 
+        {/* 11-Unit Carved Mountain Reward Badges */}
+        <div className="mtn-col-full">
+          {(() => {
+            const carvedSummary = evaluateCarvedUnitMilestones({
+              remainingUnits: challenge.remainingUnits,
+              initialUnits: challenge.initialUnits,
+              unlockedRecords: achievements,
+            });
+            return (
+              <ExpandableSection
+                title="Mountain Carving Reward Badges (Every 11 Units)"
+                subtitle="Permanent alpine badges unlocked every 11 units carved down (11 · 22 · 33 · 44 · 55 · 66 units)"
+                badge={`${carvedSummary.unlockedCount}/${carvedSummary.totalCount}`}
+                testId="analytics-carved-reward-badges"
+                defaultExpandedMobile={true}
+              >
+                <CarvedMilestoneBadges
+                  remainingUnits={challenge.remainingUnits}
+                  initialUnits={challenge.initialUnits}
+                  achievements={achievements}
+                />
+              </ExpandableSection>
+            );
+          })()}
+        </div>
+
         {/* Non-Punitive Achievement Badges */}
         <div className="mtn-col-full">
           <ExpandableSection
             title="Non-Punitive Milestone Badges (7 · 14 · 30 · 45 · 66 Successful Days)"
             subtitle="Each badge reflects cumulative successful days logged on this challenge"
-            badge={`${achievements.length}/${ACHIEVEMENT_MILESTONES.length}`}
+            badge={`${ACHIEVEMENT_MILESTONES.filter(
+              (m) =>
+                achievements.some((a) => a.achievementType === m.type) ||
+                (m.requiredSuccessfulDays !== undefined &&
+                  challenge.successfulDays >= m.requiredSuccessfulDays) ||
+                (m.requiresCompletion && challenge.remainingUnits === 0),
+            ).length}/${ACHIEVEMENT_MILESTONES.length}`}
             defaultExpandedMobile={true}
           >
             <div className="grid grid-cols-1 min-[680px]:grid-cols-2 min-[1120px]:grid-cols-3 gap-4">

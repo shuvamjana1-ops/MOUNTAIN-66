@@ -458,3 +458,147 @@ test('Cloudflare Worker entry point performs zero disallowed global-scope operat
   assert.equal(globalScopeCalled, false, 'Worker module must not call random generators in global scope');
   assert.ok(workerModule.default && typeof workerModule.default.fetch === 'function');
 });
+
+test('persistent email authentication and previous days streak history survive across requests and reloads', async () => {
+  const { handleApiRequest } = await import('../worker/api-handler.ts');
+  const { deriveEmailUserIdWeb } = await import('../lib/cloudflare-auth.ts');
+  const env = { DEMO_SESSION_SECRET: 'test-cloudflare-demo-secret-32-chars-minimum' };
+
+  const testEmail = `climber.persist.${Date.now()}@mountain66.app`;
+  const uid1 = await deriveEmailUserIdWeb(testEmail);
+  const uid2 = await deriveEmailUserIdWeb(testEmail.toUpperCase());
+  assert.equal(uid1, uid2, 'Normalized email must deterministically map to the same user ID');
+
+  // 1. Authenticate via POST /api/auth/email-session
+  const loginRes = await handleApiRequest(
+    new Request('https://mountain-66.pages.dev/api/auth/email-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: testEmail,
+        password: 'MountainPassword66!',
+        seedPreviousStreak: true,
+      }),
+    }),
+    env,
+  );
+  assert.equal(loginRes.status, 200);
+  const loginData = (await loginRes.json()) as {
+    token: string;
+    profile: { id: string; email: string };
+  };
+  assert.ok(loginData.token.startsWith('mtn66_sess:'));
+  assert.equal(loginData.profile.id, uid1);
+
+  const authHeaders = {
+    Authorization: `Bearer ${loginData.token}`,
+    'Content-Type': 'application/json',
+  };
+
+  try {
+    // 2. Fetch challenges using the persisted session token (simulating page refresh)
+    const listRes = await handleApiRequest(
+      new Request('https://mountain-66.pages.dev/api/challenges', {
+        method: 'GET',
+        headers: authHeaders,
+      }),
+      env,
+    );
+    assert.equal(listRes.status, 200);
+    const { challenges } = (await listRes.json()) as {
+      challenges: Array<{
+        id: string;
+        remainingUnits: number;
+        successfulDays: number;
+      }>;
+    };
+    assert.equal(challenges.length, 1);
+    assert.equal(challenges[0].remainingUnits, 63);
+    assert.equal(challenges[0].successfulDays, 3);
+
+    // 3. Fetch challenge detail and verify previous 3 days check-ins and 3-day streak
+    const detailRes = await handleApiRequest(
+      new Request(
+        `https://mountain-66.pages.dev/api/challenges/${challenges[0].id}`,
+        {
+          method: 'GET',
+          headers: authHeaders,
+        },
+      ),
+      env,
+    );
+    assert.equal(detailRes.status, 200);
+    const detail = (await detailRes.json()) as {
+      checkins: Array<{ localDate: string; result: string; note: string | null }>;
+      analytics: { currentSuccessStreak: number; longestSuccessStreak: number };
+    };
+    assert.equal(detail.checkins.length, 3);
+    assert.equal(detail.analytics.currentSuccessStreak, 3);
+    assert.equal(detail.analytics.longestSuccessStreak, 3);
+  } finally {
+    await handleApiRequest(
+      new Request('https://mountain-66.pages.dev/api/profile', {
+        method: 'DELETE',
+        headers: authHeaders,
+      }),
+      env,
+    );
+  }
+});
+
+test('milestone reward badges unlock every 11 units carved down (11, 22, 33, 44, 55, 66) and remain permanently earned', async () => {
+  const {
+    CARVED_UNIT_MILESTONES,
+    evaluateCarvedUnitMilestones,
+  } = await import('../engine/progress-engine.ts');
+
+  assert.equal(CARVED_UNIT_MILESTONES.length, 6);
+
+  // At 10 units carved (56u remaining), carved_11 is not unlocked yet
+  const at10 = getEligibleAchievementTypes(10, 56, 66);
+  assert.ok(!at10.includes('carved_11'));
+
+  // Exact 11-unit thresholds: 55u, 44u, 33u, 22u, 11u, 0u remaining
+  const thresholds = [
+    { remaining: 55, expected: ['carved_11'] },
+    { remaining: 44, expected: ['carved_11', 'carved_22'] },
+    { remaining: 33, expected: ['carved_11', 'carved_22', 'carved_33'] },
+    { remaining: 22, expected: ['carved_11', 'carved_22', 'carved_33', 'carved_44'] },
+    { remaining: 11, expected: ['carved_11', 'carved_22', 'carved_33', 'carved_44', 'carved_55'] },
+    { remaining: 0, expected: ['carved_11', 'carved_22', 'carved_33', 'carved_44', 'carved_55', 'carved_66'] },
+  ];
+
+  for (const t of thresholds) {
+    const carved = 66 - t.remaining;
+    const unlocked = getEligibleAchievementTypes(carved, t.remaining, 66);
+    for (const badgeType of t.expected) {
+      assert.ok(
+        unlocked.includes(badgeType),
+        `Expected ${badgeType} to unlock at ${carved} carved units (${t.remaining}u remaining)`,
+      );
+    }
+  }
+
+  // Next badge tracker accurately computes units remaining to next 11-unit checkpoint
+  const at3Carved = evaluateCarvedUnitMilestones({
+    remainingUnits: 63,
+    initialUnits: 66,
+    unlockedRecords: [],
+  });
+  assert.equal(at3Carved.netCarvedUnits, 3);
+  assert.equal(at3Carved.unlockedCount, 0);
+  assert.equal(at3Carved.nextBadge?.milestone.type, 'carved_11');
+  assert.equal(at3Carved.unitsUntilNextBadge, 8);
+
+  // Once persisted, a setback (+1u back to 56u remaining) NEVER revokes an already earned 11u reward badge
+  const afterSetback = evaluateCarvedUnitMilestones({
+    remainingUnits: 56,
+    initialUnits: 66,
+    unlockedRecords: [{ achievementType: 'carved_11', unlockedAt: '2026-12-09T12:00:00.000Z' }],
+  });
+  assert.equal(afterSetback.unlockedCount, 1);
+  assert.equal(afterSetback.badges[0].isUnlocked, true);
+  assert.equal(afterSetback.nextBadge?.milestone.type, 'carved_22');
+});
+
+

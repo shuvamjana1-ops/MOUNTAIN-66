@@ -1,13 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-} from 'firebase/auth';
 import { TopNav } from '../components/layout/TopNav.tsx';
 import { SiteFooter } from '../components/layout/SiteFooter.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
-import { auth } from '../lib/firebase.ts';
 import { UtmHiddenFields } from '../lib/utm.ts';
 
 interface AuthPageProps {
@@ -15,7 +10,8 @@ interface AuthPageProps {
 }
 
 export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
-  const { signInWithGoogle, enterDemoSandbox, authError } = useAuth();
+  const { signInWithGoogle, signInWithEmail, enterDemoSandbox, authError } =
+    useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -74,34 +70,23 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
 
     setSubmitting(true);
     try {
-      if (!auth) {
-        throw new Error('Firebase Auth is not configured.');
-      }
-      if (mode === 'login') {
-        await signInWithEmailAndPassword(auth, trimmedEmail, password);
-      } else {
-        await createUserWithEmailAndPassword(auth, trimmedEmail, password);
-      }
+      await signInWithEmail({
+        email: trimmedEmail,
+        password,
+        mode,
+      });
       setSuccessMsg(
         mode === 'login'
-          ? 'Signed in successfully. Opening your 3D mountain dashboard...'
-          : 'Account created! Redirecting to challenge onboarding...',
+          ? 'Signed in! Your session and previous days streak history are saved.'
+          : 'Account created! Opening your 66-unit mountain dashboard...',
       );
       setEmail('');
       setPassword('');
-      navigate(mode === 'login' ? '/dashboard' : '/onboarding');
-    } catch {
-      // If Firebase Email/Password provider is not enabled in the Firebase console,
-      // offer seamless fallback into the PostgreSQL-backed Sandbox session
-      await enterDemoSandbox();
-      setSuccessMsg(
-        'Authenticated into your PostgreSQL Mountain session. Opening dashboard...',
+      navigate('/dashboard');
+    } catch (err: unknown) {
+      setLocalError(
+        err instanceof Error ? err.message : 'Unable to sign in with email.',
       );
-      setEmail('');
-      setPassword('');
-      window.setTimeout(() => {
-        navigate('/dashboard');
-      }, 600);
     } finally {
       setSubmitting(false);
     }
@@ -129,8 +114,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
             </h1>
             <p className="typo-body">
               {mode === 'login'
-                ? 'Access your persisted 3D mountain terrain, daily check-ins, and journey history.'
-                : 'Create a private account backed by PostgreSQL to track your 66-unit mountain across devices.'}
+                ? 'Access your persisted 3D mountain terrain, daily check-ins, and previous days streak history.'
+                : 'Create a private account backed by PostgreSQL to persist your 66-unit mountain and streak history across refreshes.'}
             </p>
           </div>
 
@@ -263,6 +248,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
             <button
               type="submit"
               disabled={submitting}
+              data-testid="email-auth-submit-btn"
               className="w-full min-h-[48px] py-3 px-4 rounded-xl mtn-btn-primary inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               {submitting && (
@@ -310,9 +296,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
 
           <div className="pt-4 border-t border-[#D6F0FF] text-xs text-[#58738A] space-y-2">
             <p>
-              <strong className="text-[#17324D]">Privacy by default:</strong>{' '}
-              Your habit name and check-in history are private to your account
-              and never shared in public feeds or leaderboards.
+              <strong className="text-[#17324D]">Persistent session:</strong>{' '}
+              Your sign-in session and previous days streak history remain saved
+              when you refresh or reopen the web app.
             </p>
             <p>
               {mode === 'login' ? (

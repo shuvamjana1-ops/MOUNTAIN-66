@@ -17,7 +17,9 @@ import {
   edgeEnsureUserProfile,
   edgeGetChallengeDetailForUser,
   edgeListUserChallenges,
+  edgeSeedPreviousDaysStreak,
   edgeSubmitAtomicCheckin,
+  edgeSyncClientHistorySnapshot,
   edgeUpdateCheckinJournalNote,
   edgeUpdateUserProfile,
 } from './edge-fallback-store.ts';
@@ -31,6 +33,7 @@ import {
 } from '../engine/progress-engine.ts';
 import {
   addDaysToLocalDate,
+  compareLocalDates,
   getLocalDateString,
   isFutureLocalDate,
   isValidLocalDateFormat,
@@ -49,6 +52,14 @@ import {
   CreateChallengeInput,
   UpdateProfileInput,
 } from '../lib/validation/schemas.ts';
+
+const DEFAULT_PREVIOUS_STREAK_NOTES: ReadonlyArray<string> = [
+  'Day 1 of streak: Set clear evening boundary and stayed focused on the 66-unit goal.',
+  'Day 2 of streak: Replaced evening screen habit with a 20-minute walk and reading.',
+  'Day 3 of streak: Felt much calmer at night; momentum is building steadily.',
+  'Day 4 of streak: Kept the routine consistent even after a busy afternoon.',
+  'Day 5 of streak: Prepared environment early so staying on track felt effortless.',
+];
 
 export class DomainOperationError extends Error {
   public readonly code: string;
@@ -366,7 +377,7 @@ export async function createChallengeForUser(
 }
 
 /**
- * Ensures the Demo Sandbox account has an initial seeded 66-unit challenge
+ * Ensures the account has an initial seeded 66-unit challenge
  * ready for immediate exploration and acceptance testing.
  */
 export async function ensureDemoSeededChallenge(
@@ -393,7 +404,7 @@ export async function ensureDemoSeededChallenge(
       const challengeId = globalThis.crypto.randomUUID();
       const timezone = 'Asia/Kolkata';
       const todayLocal = getLocalDateString(new Date(), timezone);
-      // Start 4 days ago so calendar demonstrates a missed/unlogged day without altering remaining_units (66)
+      // Start 4 days ago so calendar demonstrates previous days
       const startDate = addDaysToLocalDate(todayLocal, -4);
       const terrainSeed = 'mtn66-demo-everest-ridge';
 
@@ -438,6 +449,188 @@ export async function ensureDemoSeededChallenge(
       500,
       error,
     );
+  }
+}
+
+/**
+ * Seeds consecutive previous days' streak history (`today - daysCount` ... `today - 1`)
+ * into PostgreSQL (or edge fallback store) for the specified challenge, skipping any day
+ * that already has a recorded check-in.
+ */
+export async function seedPreviousDaysStreakForChallenge(
+  params: {
+    uid: string;
+    challengeId: string;
+    daysCount?: number;
+  },
+  dbClient: MountainDatabase | null = defaultDb,
+): Promise<ChallengeRecord> {
+  if (!dbClient) {
+    return edgeSeedPreviousDaysStreak(params);
+  }
+
+  const found = await dbClient
+    .select({
+      challenge: challenges,
+      habit: habits,
+    })
+    .from(challenges)
+    .innerJoin(habits, eq(challenges.habitId, habits.id))
+    .where(
+      and(
+        eq(challenges.id, params.challengeId),
+        eq(challenges.userId, params.uid),
+      ),
+    );
+
+  if (found.length === 0) {
+    throw new DomainOperationError(
+      'NOT_FOUND',
+      'Challenge not found or access denied.',
+      404,
+    );
+  }
+
+  const currentChallenge = found[0].challenge;
+  const count = Math.min(Math.max(params.daysCount ?? 3, 1), 10);
+  const todayLocal = getLocalDateString(new Date(), currentChallenge.timezone);
+  const earliestNeededStart = addDaysToLocalDate(todayLocal, -(count + 1));
+
+  if (compareLocalDates(currentChallenge.startDate, earliestNeededStart) > 0) {
+    await dbClient
+      .update(challenges)
+      .set({
+        startDate: earliestNeededStart,
+        updatedAt: new Date(),
+      })
+      .where(eq(challenges.id, currentChallenge.id));
+  }
+
+  const existingCheckins = await dbClient
+    .select()
+    .from(dailyCheckins)
+    .where(
+      and(
+        eq(dailyCheckins.challengeId, currentChallenge.id),
+        eq(dailyCheckins.userId, params.uid),
+      ),
+    );
+  const existingDates = new Set(existingCheckins.map((c) => c.localDate));
+
+  let latestChallenge = mapChallengeRow(currentChallenge, found[0].habit);
+
+  for (let offset = count; offset >= 1; offset--) {
+    const targetDate = addDaysToLocalDate(todayLocal, -offset);
+    if (!existingDates.has(targetDate) && latestChallenge.status === 'active') {
+      const noteIndex = (count - offset) % DEFAULT_PREVIOUS_STREAK_NOTES.length;
+      const outcome = await submitAtomicCheckin(
+        {
+          uid: params.uid,
+          challengeId: currentChallenge.id,
+          result: 'success',
+          requestedLocalDate: targetDate,
+          note: DEFAULT_PREVIOUS_STREAK_NOTES[noteIndex],
+        },
+        dbClient,
+      );
+      latestChallenge = outcome.challenge;
+    }
+  }
+
+  return latestChallenge;
+}
+
+/**
+ * Reconciles a client's locally cached challenges & daily check-in history with the server
+ * so that refreshing the page after a stateless edge isolate recycle preserves 100% of
+ * previous days' streak history.
+ */
+export async function syncClientHistorySnapshot(
+  params: {
+    uid: string;
+    challenges: ChallengeRecord[];
+    checkins: DailyCheckinRecord[];
+  },
+  dbClient: MountainDatabase | null = defaultDb,
+): Promise<void> {
+  if (!dbClient) {
+    edgeSyncClientHistorySnapshot(params);
+    return;
+  }
+
+  for (const ch of params.challenges) {
+    if (!ch || !ch.id) continue;
+    const existing = await dbClient
+      .select()
+      .from(challenges)
+      .where(and(eq(challenges.id, ch.id), eq(challenges.userId, params.uid)));
+
+    if (existing.length === 0) {
+      const habitId = ch.habit?.id || ch.habitId || globalThis.crypto.randomUUID();
+      await dbClient
+        .insert(habits)
+        .values({
+          id: habitId,
+          userId: params.uid,
+          name: ch.habit?.name || 'Digital Sunset & Mindful Evening',
+          description: ch.habit?.description || null,
+          successCriteria:
+            ch.habit?.successCriteria ||
+            'Consistent daily progress toward the 66-unit valley.',
+        })
+        .onConflictDoNothing();
+
+      await dbClient
+        .insert(challenges)
+        .values({
+          id: ch.id,
+          userId: params.uid,
+          habitId,
+          initialUnits: ch.initialUnits || INITIAL_MOUNTAIN_UNITS,
+          remainingUnits: ch.initialUnits || INITIAL_MOUNTAIN_UNITS,
+          successfulDays: 0,
+          relapseCount: 0,
+          startDate: ch.startDate,
+          timezone: ch.timezone || 'Asia/Kolkata',
+          terrainSeed: ch.terrainSeed || 'mtn66-demo-everest-ridge',
+          status: 'active',
+          completedAt: null,
+        })
+        .onConflictDoNothing();
+    }
+  }
+
+  const sortedCheckins = [...params.checkins].sort((a, b) =>
+    a.localDate < b.localDate ? -1 : 1,
+  );
+  for (const ci of sortedCheckins) {
+    if (!ci || !ci.challengeId || !ci.localDate) continue;
+    const existing = await dbClient
+      .select()
+      .from(dailyCheckins)
+      .where(
+        and(
+          eq(dailyCheckins.challengeId, ci.challengeId),
+          eq(dailyCheckins.userId, params.uid),
+          eq(dailyCheckins.localDate, ci.localDate),
+        ),
+      );
+    if (existing.length === 0) {
+      try {
+        await submitAtomicCheckin(
+          {
+            uid: params.uid,
+            challengeId: ci.challengeId,
+            result: ci.result,
+            requestedLocalDate: ci.localDate,
+            note: ci.note || undefined,
+          },
+          dbClient,
+        );
+      } catch {
+        // Ignore duplicate or completed conflicts during snapshot sync
+      }
+    }
   }
 }
 
@@ -660,8 +853,6 @@ export async function submitAtomicCheckin(
         );
       }
 
-      // Check existing check-in before insert to give friendly conflict response,
-      // while also relying on the PostgreSQL unique index `daily_checkins_challenge_date_unique`.
       const existingCheckin = await tx
         .select()
         .from(dailyCheckins)
@@ -726,10 +917,11 @@ export async function submitAtomicCheckin(
         .where(eq(challenges.id, params.challengeId))
         .returning();
 
-      // 7. Unlock non-punitive achievement milestones
+      // 7. Unlock non-punitive achievement & 11-unit carved reward milestones
       const eligibleTypes = getEligibleAchievementTypes(
         nextState.successfulDays,
         nextState.remainingUnits,
+        nextState.initialUnits,
       );
       for (const achType of eligibleTypes) {
         await tx
@@ -753,7 +945,6 @@ export async function submitAtomicCheckin(
     if (error instanceof DomainOperationError) {
       throw error;
     }
-    // Check if PostgreSQL unique constraint code '23505' fired under concurrent race
     const pgCode =
       typeof error === 'object' && error !== null && 'code' in error
         ? String((error as { code?: unknown }).code)
@@ -778,8 +969,6 @@ export async function submitAtomicCheckin(
 
 /**
  * Transparent Check-in Correction Flow with Audit Trail (`checkin_corrections`).
- * Allows a user to explicitly correct an accidental same-day check-in while recording
- * old value, new value, reason, actor, and timestamp in the audit trail.
  */
 export async function correctExistingCheckin(
   params: {
@@ -854,18 +1043,15 @@ export async function correctExistingCheckin(
         );
       }
 
-      // Recalculate counters transparently based on correcting prevResult -> newResult
       let nextRemaining = challengeRow.remainingUnits;
       let nextSuccessful = challengeRow.successfulDays;
       let nextRelapses = challengeRow.relapseCount;
 
       if (prevResult === 'success' && newResult === 'relapse') {
-        // Undo accidental success (+1 unit) and apply relapse (+1 unit) = +2 units
         nextRemaining = challengeRow.remainingUnits + 2;
         nextSuccessful = Math.max(0, challengeRow.successfulDays - 1);
         nextRelapses = challengeRow.relapseCount + 1;
       } else if (prevResult === 'relapse' && newResult === 'success') {
-        // Undo accidental relapse (-1 unit) and apply success (-1 unit) = -2 units
         nextRemaining = Math.max(0, challengeRow.remainingUnits - 2);
         nextSuccessful = challengeRow.successfulDays + 1;
         nextRelapses = Math.max(0, challengeRow.relapseCount - 1);
@@ -911,6 +1097,23 @@ export async function correctExistingCheckin(
           reason: params.input.reason,
         })
         .returning();
+
+      const eligibleTypes = getEligibleAchievementTypes(
+        nextSuccessful,
+        nextRemaining,
+        challengeRow.initialUnits,
+      );
+      for (const achType of eligibleTypes) {
+        await tx
+          .insert(achievements)
+          .values({
+            id: globalThis.crypto.randomUUID(),
+            userId: params.uid,
+            challengeId: params.challengeId,
+            achievementType: achType,
+          })
+          .onConflictDoNothing();
+      }
 
       return {
         challenge: mapChallengeRow(updatedChallenge, habitRow),

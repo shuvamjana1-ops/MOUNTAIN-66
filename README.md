@@ -167,7 +167,6 @@ Configure the following in **Cloudflare Dashboard → Workers & Pages → mounta
 | `VITE_FIREBASE_AUTH_DOMAIN` | Build/Env Variable | Firebase Auth domain (`<project-id>.firebaseapp.com`). |
 | `VITE_FIREBASE_PROJECT_ID` | Build/Env Variable | Firebase project ID for client initialization. |
 | `VITE_FIREBASE_APP_ID` | Build/Env Variable | Firebase Web App ID. |
-| `VITE_API_BASE_URL` | Optional Build Variable | Leave unset/empty for same-origin Cloudflare Pages Functions (`/api/*`), or set to an external Worker URL if hosting the Worker separately. |
 
 ### 4. Firebase Authorized Domains
 To allow Google Sign-In on your Cloudflare deployment (`https://mountain-66.shuvamjana1.workers.dev`):

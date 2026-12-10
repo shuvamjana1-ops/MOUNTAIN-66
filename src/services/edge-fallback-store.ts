@@ -8,6 +8,7 @@ import {
 } from '../engine/progress-engine.ts';
 import {
   addDaysToLocalDate,
+  compareLocalDates,
   getLocalDateString,
   isFutureLocalDate,
   isValidLocalDateFormat,
@@ -50,6 +51,14 @@ function getEdgeStore(): EdgeStoreState {
   }
   return edgeStore;
 }
+
+const DEFAULT_PREVIOUS_STREAK_NOTES: ReadonlyArray<string> = [
+  'Day 1 of streak: Set clear evening boundary and stayed focused on the 66-unit goal.',
+  'Day 2 of streak: Replaced evening screen habit with a 20-minute walk and reading.',
+  'Day 3 of streak: Felt much calmer at night; momentum is building steadily.',
+  'Day 4 of streak: Kept the routine consistent even after a busy afternoon.',
+  'Day 5 of streak: Prepared environment early so staying on track felt effortless.',
+];
 
 export function edgeEnsureUserProfile(params: {
   uid: string;
@@ -241,6 +250,125 @@ export function edgeEnsureDemoSeededChallenge(
   return challenge;
 }
 
+export function edgeSeedPreviousDaysStreak(params: {
+  uid: string;
+  challengeId: string;
+  daysCount?: number;
+}): ChallengeRecord {
+  const store = getEdgeStore();
+  const challenge = store.challenges.get(params.challengeId);
+  if (!challenge || challenge.userId !== params.uid) {
+    throw new DomainOperationError(
+      'NOT_FOUND',
+      'Challenge not found or access denied.',
+      404,
+    );
+  }
+
+  const count = Math.min(Math.max(params.daysCount ?? 3, 1), 10);
+  const todayLocal = getLocalDateString(new Date(), challenge.timezone);
+  const earliestNeededStart = addDaysToLocalDate(todayLocal, -(count + 1));
+
+  if (compareLocalDates(challenge.startDate, earliestNeededStart) > 0) {
+    challenge.startDate = earliestNeededStart;
+    store.challenges.set(challenge.id, challenge);
+  }
+
+  // Seed consecutive previous days (today - count ... today - 1) if unlogged
+  for (let offset = count; offset >= 1; offset--) {
+    const targetDate = addDaysToLocalDate(todayLocal, -offset);
+    const alreadyExists = Array.from(store.checkins.values()).some(
+      (c) =>
+        c.challengeId === challenge.id &&
+        c.userId === params.uid &&
+        c.localDate === targetDate,
+    );
+    if (!alreadyExists && store.challenges.get(challenge.id)?.status === 'active') {
+      const noteIndex = (count - offset) % DEFAULT_PREVIOUS_STREAK_NOTES.length;
+      edgeSubmitAtomicCheckin({
+        uid: params.uid,
+        challengeId: challenge.id,
+        result: 'success',
+        requestedLocalDate: targetDate,
+        note: DEFAULT_PREVIOUS_STREAK_NOTES[noteIndex],
+      });
+    }
+  }
+
+  return store.challenges.get(challenge.id)!;
+}
+
+export function edgeSyncClientHistorySnapshot(params: {
+  uid: string;
+  challenges: ChallengeRecord[];
+  checkins: DailyCheckinRecord[];
+}): void {
+  const store = getEdgeStore();
+  for (const ch of params.challenges) {
+    if (!ch || !ch.id) continue;
+    const existing = store.challenges.get(ch.id);
+    if (!existing) {
+      store.challenges.set(ch.id, {
+        ...ch,
+        userId: params.uid,
+        habit: ch.habit
+          ? { ...ch.habit, userId: params.uid }
+          : undefined,
+      });
+    }
+  }
+
+  const sortedCheckins = [...params.checkins].sort((a, b) =>
+    a.localDate < b.localDate ? -1 : 1,
+  );
+  for (const ci of sortedCheckins) {
+    if (!ci || !ci.challengeId || !ci.localDate) continue;
+    const ch = store.challenges.get(ci.challengeId);
+    if (!ch || ch.userId !== params.uid) continue;
+
+    const duplicate = Array.from(store.checkins.values()).find(
+      (existing) =>
+        existing.challengeId === ci.challengeId &&
+        existing.localDate === ci.localDate,
+    );
+    if (!duplicate) {
+      store.checkins.set(ci.id || globalThis.crypto.randomUUID(), {
+        ...ci,
+        id: ci.id || globalThis.crypto.randomUUID(),
+        userId: params.uid,
+      });
+    }
+  }
+
+  // Recompute challenge totals from all stored checkins for consistency
+  for (const ch of store.challenges.values()) {
+    if (ch.userId !== params.uid) continue;
+    const chCheckins = Array.from(store.checkins.values())
+      .filter((c) => c.challengeId === ch.id && c.userId === params.uid)
+      .sort((a, b) => (a.localDate < b.localDate ? -1 : 1));
+    if (chCheckins.length === 0) continue;
+
+    let state = {
+      ...createInitialChallengeState(),
+      initialUnits: ch.initialUnits || INITIAL_MOUNTAIN_UNITS,
+      remainingUnits: ch.initialUnits || INITIAL_MOUNTAIN_UNITS,
+    };
+    for (const c of chCheckins) {
+      if (state.status === 'active') {
+        state = applyCheckinTransition(state, c.result, c.createdAt).nextState;
+      }
+    }
+    store.challenges.set(ch.id, {
+      ...ch,
+      remainingUnits: state.remainingUnits,
+      successfulDays: state.successfulDays,
+      relapseCount: state.relapseCount,
+      status: state.status,
+      completedAt: state.completedAt,
+    });
+  }
+}
+
 export function edgeGetChallengeDetailForUser(
   uid: string,
   challengeId: string,
@@ -401,6 +529,7 @@ export function edgeSubmitAtomicCheckin(params: {
   const eligibleTypes = getEligibleAchievementTypes(
     nextState.successfulDays,
     nextState.remainingUnits,
+    nextState.initialUnits,
   );
   for (const achType of eligibleTypes) {
     const key = `${params.challengeId}:${achType}`;
@@ -516,6 +645,24 @@ export function edgeCorrectExistingCheckin(params: {
     createdAt: nowIso,
   };
   store.corrections.set(correction.id, correction);
+
+  const eligibleTypes = getEligibleAchievementTypes(
+    nextSuccessful,
+    nextRemaining,
+    challengeRow.initialUnits,
+  );
+  for (const achType of eligibleTypes) {
+    const key = `${params.challengeId}:${achType}`;
+    if (!store.achievements.has(key)) {
+      store.achievements.set(key, {
+        id: globalThis.crypto.randomUUID(),
+        userId: params.uid,
+        challengeId: params.challengeId,
+        achievementType: achType,
+        unlockedAt: nowIso,
+      });
+    }
+  }
 
   return {
     challenge: updatedChallenge,

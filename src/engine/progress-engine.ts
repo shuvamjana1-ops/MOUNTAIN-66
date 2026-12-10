@@ -67,6 +67,72 @@ export const ACHIEVEMENT_MILESTONES: AchievementMilestoneDefinition[] = [
   },
 ];
 
+export const CARVED_UNIT_MILESTONE_STEP = 11;
+
+export const CARVED_UNIT_MILESTONES: AchievementMilestoneDefinition[] = [
+  {
+    type: 'carved_11',
+    requiredCarvedUnits: 11,
+    stageNumber: 1,
+    targetRemainingUnits: 55,
+    title: 'Foothill Trailblazer',
+    subtitle: '11 Units Carved · 55u Remaining',
+    measurementRule:
+      'Unlocked when you carve 11 units down from your 66-unit mountain (reaching 55 remaining units). Permanently kept once earned.',
+  },
+  {
+    type: 'carved_22',
+    requiredCarvedUnits: 22,
+    stageNumber: 2,
+    targetRemainingUnits: 44,
+    title: 'Ridgeway Sculptor',
+    subtitle: '22 Units Carved · 44u Remaining',
+    measurementRule:
+      'Unlocked when you carve 22 units down from your 66-unit mountain (one-third of the peak cleared).',
+  },
+  {
+    type: 'carved_33',
+    requiredCarvedUnits: 33,
+    stageNumber: 3,
+    targetRemainingUnits: 33,
+    title: 'Halfway Horizon',
+    subtitle: '33 Units Carved · 33u Remaining',
+    measurementRule:
+      'Unlocked at the exact midpoint of your 66-unit mountain journey (33 units carved down).',
+  },
+  {
+    type: 'carved_44',
+    requiredCarvedUnits: 44,
+    stageNumber: 4,
+    targetRemainingUnits: 22,
+    title: 'Glacier Pass',
+    subtitle: '44 Units Carved · 22u Remaining',
+    measurementRule:
+      'Unlocked when two-thirds of your mountain is carved away (44 units down, 22 remaining).',
+  },
+  {
+    type: 'carved_55',
+    requiredCarvedUnits: 55,
+    stageNumber: 5,
+    targetRemainingUnits: 11,
+    title: 'Final Ascent',
+    subtitle: '55 Units Carved · 11u Remaining',
+    measurementRule:
+      'Unlocked with only 11 units left before the alpine valley (55 units carved down).',
+  },
+  {
+    type: 'carved_66',
+    requiredCarvedUnits: 66,
+    stageNumber: 6,
+    targetRemainingUnits: 0,
+    requiresCompletion: true,
+    title: 'Alpine Valley Crown',
+    subtitle: '66 Units Carved · 0u Remaining',
+    measurementRule:
+      'Unlocked when all 66 mountain units are carved down to 0, completing your mountain transformation.',
+  },
+];
+
 export interface ChallengeCoreState {
   initialUnits: number;
   remainingUnits: number;
@@ -235,13 +301,18 @@ export function validateCheckinEligibility(params: {
 }
 
 /**
- * Determines which non-punitive achievement milestones are unlocked.
+ * Determines which non-punitive achievement milestones are unlocked,
+ * including cumulative day milestones and every-11-unit carved reward badges.
  */
 export function getEligibleAchievementTypes(
   successfulDays: number,
   remainingUnits: number,
+  initialUnits: number = INITIAL_MOUNTAIN_UNITS,
 ): string[] {
   const unlocked: string[] = [];
+  const safeInitial = initialUnits > 0 ? initialUnits : INITIAL_MOUNTAIN_UNITS;
+  const netCarvedUnits = Math.max(0, safeInitial - Math.max(0, remainingUnits));
+
   for (const milestone of ACHIEVEMENT_MILESTONES) {
     if (
       milestone.requiredSuccessfulDays !== undefined &&
@@ -253,7 +324,132 @@ export function getEligibleAchievementTypes(
       unlocked.push(milestone.type);
     }
   }
+
+  for (const carvedMilestone of CARVED_UNIT_MILESTONES) {
+    if (
+      carvedMilestone.requiredCarvedUnits !== undefined &&
+      netCarvedUnits >= carvedMilestone.requiredCarvedUnits
+    ) {
+      unlocked.push(carvedMilestone.type);
+    }
+  }
+
   return unlocked;
+}
+
+export interface EvaluatedCarvedBadge {
+  milestone: AchievementMilestoneDefinition;
+  stageNumber: number;
+  requiredCarvedUnits: number;
+  targetRemainingUnits: number;
+  isUnlocked: boolean;
+  unlockedAt: string | null;
+  progressUnits: number;
+  progressPercent: number;
+  unitsRemainingToUnlock: number;
+}
+
+export interface CarvedMilestonesSummary {
+  netCarvedUnits: number;
+  initialUnits: number;
+  remainingUnits: number;
+  unlockedCount: number;
+  totalCount: number;
+  nextBadge: EvaluatedCarvedBadge | null;
+  unitsUntilNextBadge: number;
+  currentSegmentProgressUnits: number;
+  currentSegmentPercent: number;
+  badges: EvaluatedCarvedBadge[];
+}
+
+/**
+ * Evaluates all 6 milestone reward badges (unlocking every 11 units carved down:
+ * 11, 22, 33, 44, 55, and 66 units) while permanently honoring persisted unlocked records.
+ */
+export function evaluateCarvedUnitMilestones(params: {
+  remainingUnits: number;
+  initialUnits?: number;
+  unlockedRecords?: Array<{ achievementType: string; unlockedAt?: string }>;
+}): CarvedMilestonesSummary {
+  const safeInitial =
+    params.initialUnits && params.initialUnits > 0
+      ? params.initialUnits
+      : INITIAL_MOUNTAIN_UNITS;
+  const safeRemaining = Math.max(0, params.remainingUnits);
+  const netCarvedUnits = Math.max(0, safeInitial - safeRemaining);
+
+  const unlockedMap = new Map<string, string | null>();
+  for (const rec of params.unlockedRecords || []) {
+    unlockedMap.set(rec.achievementType, rec.unlockedAt || null);
+  }
+
+  const badges: EvaluatedCarvedBadge[] = CARVED_UNIT_MILESTONES.map(
+    (milestone, index) => {
+      const requiredCarvedUnits =
+        milestone.requiredCarvedUnits ??
+        (index + 1) * CARVED_UNIT_MILESTONE_STEP;
+      const targetRemainingUnits =
+        milestone.targetRemainingUnits ??
+        Math.max(0, safeInitial - requiredCarvedUnits);
+      const persisted = unlockedMap.has(milestone.type);
+      const isUnlocked = persisted || netCarvedUnits >= requiredCarvedUnits;
+      const clampedCarved = Math.min(requiredCarvedUnits, netCarvedUnits);
+      const progressPercent = isUnlocked
+        ? 100
+        : Math.round((clampedCarved / requiredCarvedUnits) * 100);
+      const unitsRemainingToUnlock = isUnlocked
+        ? 0
+        : Math.max(0, requiredCarvedUnits - netCarvedUnits);
+
+      return {
+        milestone,
+        stageNumber: milestone.stageNumber ?? index + 1,
+        requiredCarvedUnits,
+        targetRemainingUnits,
+        isUnlocked,
+        unlockedAt: unlockedMap.get(milestone.type) ?? null,
+        progressUnits: isUnlocked ? requiredCarvedUnits : clampedCarved,
+        progressPercent,
+        unitsRemainingToUnlock,
+      };
+    },
+  );
+
+  const unlockedCount = badges.filter((b) => b.isUnlocked).length;
+  const nextBadge = badges.find((b) => !b.isUnlocked) || null;
+  const unitsUntilNextBadge = nextBadge
+    ? nextBadge.unitsRemainingToUnlock
+    : 0;
+
+  let currentSegmentProgressUnits = CARVED_UNIT_MILESTONE_STEP;
+  let currentSegmentPercent = 100;
+  if (nextBadge) {
+    const prevThreshold = Math.max(
+      0,
+      nextBadge.requiredCarvedUnits - CARVED_UNIT_MILESTONE_STEP,
+    );
+    const unitsInSegment = Math.max(
+      0,
+      Math.min(CARVED_UNIT_MILESTONE_STEP, netCarvedUnits - prevThreshold),
+    );
+    currentSegmentProgressUnits = unitsInSegment;
+    currentSegmentPercent = Math.round(
+      (unitsInSegment / CARVED_UNIT_MILESTONE_STEP) * 100,
+    );
+  }
+
+  return {
+    netCarvedUnits,
+    initialUnits: safeInitial,
+    remainingUnits: safeRemaining,
+    unlockedCount,
+    totalCount: badges.length,
+    nextBadge,
+    unitsUntilNextBadge,
+    currentSegmentProgressUnits,
+    currentSegmentPercent,
+    badges,
+  };
 }
 
 /**

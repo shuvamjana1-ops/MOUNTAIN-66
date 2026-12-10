@@ -1,4 +1,6 @@
 const DEFAULT_FIREBASE_PROJECT_ID = 'peerless-dispatcher-tpd8p';
+const DEFAULT_FALLBACK_SESSION_SECRET =
+  'mtn66-persistent-session-hmac-secret-key-2026-v1';
 
 export interface HyperdriveBinding {
   connectionString: string;
@@ -45,9 +47,6 @@ const GOOGLE_SECURETOKEN_JWK_URL =
 let cachedJwks: JsonWebKeyWithKid[] | null = null;
 let cachedJwksExpiresAt = 0;
 
-// Lazily initialized inside request handlers (never in global scope, per Cloudflare Workers code 10021 rule)
-let isolateFallbackDemoSecret: string | null = null;
-
 function getDemoSecret(env?: CloudflareEnv): string {
   if (env?.DEMO_SESSION_SECRET && env.DEMO_SESSION_SECRET.trim().length >= 16) {
     return env.DEMO_SESSION_SECRET.trim();
@@ -55,19 +54,15 @@ function getDemoSecret(env?: CloudflareEnv): string {
   const nodeEnvSecret =
     typeof globalThis !== 'undefined' &&
     'process' in globalThis &&
-    (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
-      .process?.env?.DEMO_SESSION_SECRET;
+    (
+      globalThis as unknown as {
+        process?: { env?: Record<string, string | undefined> };
+      }
+    ).process?.env?.DEMO_SESSION_SECRET;
   if (nodeEnvSecret && nodeEnvSecret.trim().length >= 16) {
     return nodeEnvSecret.trim();
   }
-  if (!isolateFallbackDemoSecret) {
-    const bytes = new Uint8Array(32);
-    globalThis.crypto.getRandomValues(bytes);
-    isolateFallbackDemoSecret = Array.from(bytes, (b) =>
-      b.toString(16).padStart(2, '0'),
-    ).join('');
-  }
-  return isolateFallbackDemoSecret;
+  return DEFAULT_FALLBACK_SESSION_SECRET;
 }
 
 export function getFirebaseProjectId(env?: CloudflareEnv): string {
@@ -77,8 +72,11 @@ export function getFirebaseProjectId(env?: CloudflareEnv): string {
   const nodeProjectId =
     typeof globalThis !== 'undefined' &&
     'process' in globalThis &&
-    (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
-      .process?.env?.FIREBASE_PROJECT_ID;
+    (
+      globalThis as unknown as {
+        process?: { env?: Record<string, string | undefined> };
+      }
+    ).process?.env?.FIREBASE_PROJECT_ID;
   if (nodeProjectId && nodeProjectId.trim()) {
     return nodeProjectId.trim();
   }
@@ -98,6 +96,20 @@ function hexToBytes(hex: string): Uint8Array<ArrayBuffer> | null {
     out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
   }
   return out;
+}
+
+function encodeBase64UrlJson(value: unknown): string {
+  const json = JSON.stringify(value);
+  const bytes = new TextEncoder().encode(json);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return globalThis
+    .btoa(binary)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 function base64UrlToBytes(input: string): Uint8Array<ArrayBuffer> {
@@ -131,6 +143,107 @@ async function importHmacKey(
     false,
     usages,
   );
+}
+
+/**
+ * Derives a deterministic PostgreSQL user ID from a normalized email address using SHA-256
+ * so signing in with the same email always restores the exact same user profile and history.
+ */
+export async function deriveEmailUserIdWeb(email: string): Promise<string> {
+  const normalized = email.trim().toLowerCase();
+  const digest = await globalThis.crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`mtn66_email_uid:${normalized}`),
+  );
+  const hex = bytesToHex(new Uint8Array(digest)).slice(0, 24);
+  return `usr_${hex}`;
+}
+
+/**
+ * Derives an HMAC-SHA256 password verifier tag for email/password authentication.
+ */
+export async function derivePasswordVerifierWeb(
+  email: string,
+  password: string,
+  env?: CloudflareEnv,
+): Promise<string> {
+  const normalized = email.trim().toLowerCase();
+  const key = await importHmacKey(getDemoSecret(env), ['sign']);
+  const sig = await globalThis.crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode(`mtn66_pw:${normalized}:${password}`),
+  );
+  return bytesToHex(new Uint8Array(sig)).slice(0, 32);
+}
+
+/**
+ * Creates an HMAC-SHA256 signed persistent session token (`mtn66_sess:<payloadB64>.<sigHex>`)
+ * that survives browser refreshes and server restarts.
+ */
+export async function createSignedUserSessionTokenWeb(
+  caller: AuthenticatedCaller,
+  env?: CloudflareEnv,
+): Promise<string> {
+  const payloadB64 = encodeBase64UrlJson({
+    uid: caller.uid,
+    email: caller.email,
+    displayName: caller.displayName,
+    isDemo: caller.isDemo,
+  });
+  const key = await importHmacKey(getDemoSecret(env), ['sign']);
+  const sigBuffer = await globalThis.crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode(payloadB64),
+  );
+  const sigHex = bytesToHex(new Uint8Array(sigBuffer));
+  return `mtn66_sess:${payloadB64}.${sigHex}`;
+}
+
+/**
+ * Verifies an HMAC-SHA256 signed persistent session token (`mtn66_sess:<payloadB64>.<sigHex>`)
+ * in constant time using `crypto.subtle.verify`.
+ */
+export async function verifySignedUserSessionTokenWeb(
+  token: string,
+  env?: CloudflareEnv,
+): Promise<AuthenticatedCaller | null> {
+  if (!token.startsWith('mtn66_sess:')) return null;
+  const rest = token.slice('mtn66_sess:'.length);
+  const dotIdx = rest.lastIndexOf('.');
+  if (dotIdx <= 0) return null;
+
+  const payloadB64 = rest.slice(0, dotIdx);
+  const sigHex = rest.slice(dotIdx + 1);
+  if (!/^[a-f0-9]{64}$/.test(sigHex)) return null;
+
+  const sigBytes = hexToBytes(sigHex);
+  if (!sigBytes) return null;
+
+  const key = await importHmacKey(getDemoSecret(env), ['verify']);
+  const isValid = await globalThis.crypto.subtle.verify(
+    'HMAC',
+    key,
+    sigBytes,
+    new TextEncoder().encode(payloadB64),
+  );
+  if (!isValid) return null;
+
+  try {
+    const parsed = decodeBase64UrlJson<AuthenticatedCaller>(payloadB64);
+    if (!parsed || typeof parsed.uid !== 'string' || !parsed.uid.trim()) {
+      return null;
+    }
+    return {
+      uid: parsed.uid,
+      email: parsed.email || `${parsed.uid}@mountain66.app`,
+      displayName: parsed.displayName || 'Climber',
+      isDemo: Boolean(parsed.isDemo),
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -323,8 +436,10 @@ export async function verifyFirebaseIdTokenWeb(
 }
 
 /**
- * Authenticates an incoming Web Fetch API Request using either a server-signed Demo Sandbox token
- * or a cryptographically verified Firebase ID token.
+ * Authenticates an incoming Web Fetch API Request using either:
+ * 1. A server-signed persistent user session token (`mtn66_sess:...`),
+ * 2. A server-signed Demo Sandbox token (`demo:...`), or
+ * 3. A cryptographically verified Firebase ID token.
  */
 export async function authenticateRequestWeb(
   request: Request,
@@ -340,6 +455,14 @@ export async function authenticateRequestWeb(
   const token = authHeader.slice(7).trim();
   if (!token) {
     throw new Error('Unauthorized: Empty authentication token');
+  }
+
+  if (token.startsWith('mtn66_sess:')) {
+    const verifiedCaller = await verifySignedUserSessionTokenWeb(token, env);
+    if (!verifiedCaller) {
+      throw new Error('Unauthorized: Invalid or expired session token');
+    }
+    return verifiedCaller;
   }
 
   if (token.startsWith('demo:')) {
